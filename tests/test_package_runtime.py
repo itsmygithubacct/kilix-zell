@@ -14,6 +14,26 @@ sys.path.insert(0, str(ROOT/'tools'))
 import package_runtime
 
 
+class NeuronteRevisionTests(unittest.TestCase):
+    def test_revision_requires_a_checkout_and_reports_its_commit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            with self.assertRaisesRegex(ValueError, 'must point to a Git checkout'):
+                package_runtime.neuronte_revision(repo)
+            subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+            with self.assertRaisesRegex(ValueError, 'must have a valid'):
+                package_runtime.neuronte_revision(repo)
+            subprocess.run([
+                'git', '-C', str(repo), '-c', 'user.name=Packager Test',
+                '-c', 'user.email=packager@example.invalid', '-c', 'commit.gpgsign=false',
+                'commit', '-qm', 'Fixture', '--allow-empty',
+            ], check=True)
+            commit = subprocess.check_output(
+                ['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True,
+            ).strip()
+            self.assertEqual(package_runtime.neuronte_revision(repo), commit)
+
+
 class InstallTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

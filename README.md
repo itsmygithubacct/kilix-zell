@@ -267,8 +267,9 @@ selects the game directory and `ZELL_BIN_DIR` selects the command directory.
 The installed launcher links back to its game, including when a `DESTDIR`
 staging tree moves. Install into a new or empty directory, or upgrade an
 existing Zell runtime in place. `make runtime`
-creates a relocatable archive under `build/`, with an exact file manifest and
-dependency notices. Plebian-OS 0.2.3 pins that archive's digest, verifies all
+creates a relocatable archive under `build/`. Its `runtime.json` records file
+digests and `neuronte_commit`, the full commit of the `NEURONTE` Git checkout
+used for packaging. The archive also includes dependency notices. Plebian-OS 0.2.3 pins that archive's digest, verifies all
 files before installation, and carries it through the offline installer.
 
 ### Running

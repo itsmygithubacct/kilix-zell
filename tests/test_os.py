@@ -40,7 +40,9 @@ class CatalogTests(unittest.TestCase):
 def row_test(key):
     def test(self):
         with tempfile.TemporaryDirectory() as root, ExitStack() as stack:
-            stack.enter_context(patch.dict(os.environ,{'KILIX_ZELL_STATE':root,'XDG_CONFIG_HOME':root}))
+            stack.enter_context(patch.dict(os.environ, {
+                'KILIX_ZELL_STATE': root, 'XDG_CONFIG_HOME': root, 'XDG_SESSION_ID': 'zell-test',
+            }))
             stack.enter_context(patch('builtins.input',return_value=''))
             stack.enter_context(patch('getpass.getpass',side_effect=ProbeStopped))
             # Stop at the first tool boundary, input, or confirmation. A test

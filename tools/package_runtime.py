@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tarfile
@@ -37,7 +38,19 @@ def neuronte_weights(neuronte):
     return [split.name] + [name for bundle in bundles for name in (bundle, bundle[:-4] + '.list.txt')]
 
 
+def neuronte_revision(neuronte):
+    if not (neuronte/'.git').exists():
+        raise ValueError('NEURONTE must point to a Git checkout')
+    revision = subprocess.run(['git', '-C', str(neuronte), 'rev-parse', '--verify', 'HEAD^{commit}'],
+                              capture_output=True, text=True)
+    commit = revision.stdout.strip()
+    if revision.returncode or not re.fullmatch(r'[0-9a-f]{40}', commit):
+        raise ValueError('NEURONTE checkout must have a valid 40-character Git commit')
+    return commit
+
+
 def build(dest, modules, neuronte, ghostty, sdk, display=None, framebuffer=None, neuroterm=None):
+    neuronte_commit = neuronte_revision(neuronte)
     display = display or modules/'neuronte-display'
     framebuffer = framebuffer or modules/'kitty-framebuffer'
     neuroterm = neuroterm or modules.parent/'kilix-apps/neuroterm'
@@ -88,7 +101,7 @@ def build(dest, modules, neuronte, ghostty, sdk, display=None, framebuffer=None,
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size,
                 mode=path.stat().st_mode & 0o777)
     manifest = dict(schema=RUNTIME_SCHEMA, version=(ROOT/'VERSION').read_text().strip(),
-                    architecture=platform.machine(), files=files)
+                    architecture=platform.machine(), neuronte_commit=neuronte_commit, files=files)
     (dest/'runtime.json').write_text(json.dumps(manifest, indent=2, sort_keys=True)+'\n')
     (dest/'runtime.json').chmod(0o644)
 
@@ -187,7 +200,10 @@ def main():
             parser.error(f'{display} has no nd_scroll; name a neuronte-display checkout from 0.2.4 with --neuronte-display')
         if 'kittyfb_write_control' not in (framebuffer/'include/kitty_framebuffer.h').read_text(errors='replace'):
             parser.error(f'{framebuffer} has no kittyfb_write_control; name a kitty-framebuffer checkout from 0.2.4 with --framebuffer')
-        build(dest, modules, args.neuronte.resolve(), args.ghostty.resolve(), sdk, display, framebuffer, args.neuroterm)
+        try:
+            build(dest, modules, args.neuronte.resolve(), args.ghostty.resolve(), sdk, display, framebuffer, args.neuroterm)
+        except ValueError as error:
+            parser.error(str(error))
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             with tarfile.open(args.output, 'w:xz') as archive:
