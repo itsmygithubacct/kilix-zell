@@ -272,4 +272,27 @@ class BonsaiComputer(unittest.TestCase):
             with self.assertRaises(SystemExit) as failure:d.desktop(62,0)
         self.assertEqual(failure.exception.code,1)
 
+class OpenTabEnvironment(unittest.TestCase):
+    """A new Kilix tab does not inherit Zell's environment, so the renderer
+    paths zell-neuronte resolved must travel with the command."""
+    def test_renderer_paths_reach_the_new_tab(self):
+        done=subprocess.CompletedProcess([],0,'','')
+        env={'ZELL_NEURONTE_WEIGHTS':'/n/weights/neuronte-split-v9.nrt','ZELL_NEURONTE_LIBRARY':'/n/build/lib so',
+             'UNRELATED':'x'}
+        with patch.dict(os.environ,env),patch.object(d.subprocess,'run',return_value=done) as run,patch('builtins.print'):
+            self.assertEqual(d.open_tab(['/bin/true'],title='T'),0)
+        command=run.call_args.args[0]
+        tail=command[command.index('--')+1:]
+        self.assertEqual(tail[0],'env')
+        self.assertIn('ZELL_NEURONTE_WEIGHTS=/n/weights/neuronte-split-v9.nrt',tail)
+        self.assertIn('ZELL_NEURONTE_LIBRARY=/n/build/lib so',tail)
+        self.assertFalse(any(part.startswith('UNRELATED=') for part in tail))
+    def test_no_paths_no_env_wrapper(self):
+        done=subprocess.CompletedProcess([],0,'','')
+        cleared={name:'' for name in d.TAB_ENVIRONMENT}
+        with patch.dict(os.environ,cleared),patch.object(d.subprocess,'run',return_value=done) as run,patch('builtins.print'):
+            d.open_tab(['/bin/true'])
+        command=run.call_args.args[0]
+        self.assertEqual(command[command.index('--')+1],sys.executable)
+
 if __name__=='__main__':unittest.main()

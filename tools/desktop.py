@@ -51,8 +51,19 @@ def state_read(name, default):
     try: return json.loads((BASE/name).read_text())
     except (OSError, ValueError): return default
 
+# The renderer paths zell-neuronte resolved at start. A new Kilix tab does not
+# inherit this process's environment, so without them the tab's Neuronte shell
+# fell back to a default checkout that may not exist.
+TAB_ENVIRONMENT=('ZELL_NEURONTE_WEIGHTS','ZELL_NEURONTE_LIBRARY','KILIX_ZELL_NEURONTE_DISPLAY',
+                 'NEURONTE_HOME','KILIX_ZELL_STATE','GPU_TERMINAL_HOME')
+
+def tab_environment():
+    return ['%s=%s'%(name,os.environ[name]) for name in TAB_ENVIRONMENT if os.environ.get(name)]
+
 def open_tab(argv, title=None):
+    carried=tab_environment()
     command=['kilix','new-tab','--title',title or 'Zell / '+Path(argv[0]).name,'--',
+             *(['env',*carried] if carried else []),
              sys.executable,str(Path(__file__).resolve()),'--terminal',json.dumps(argv)]
     result=subprocess.run(command,capture_output=True,text=True,timeout=20)
     print('Opened in a Kilix tab. Return to the cave tab when ready.' if result.returncode==0
