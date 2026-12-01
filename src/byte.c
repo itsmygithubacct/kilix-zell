@@ -1,6 +1,8 @@
 #include "byte.h"
 #include "desktop.h"
 #include "desktop_assets.h"
+#include "draw.h"
+#include "runtime.h"
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -106,7 +108,7 @@ void zell_byte_reset(zell_byte *b,int64_t now_ms){
  bool disabled=b->disabled;
  memset(b,0,sizeof *b);
  b->disabled=disabled;b->active=true;
- b->in_fd=b->out_fd=-1;b->pid=0;
+ b->in_fd=b->out_fd=-1;b->pid=0;b->list_fd=-1;
  b->place=1;b->target=-1;
  b->x=zell_byte_places[1].x;b->y=zell_byte_places[1].y;
  b->direction=ZELL_DIR_DOWN;
@@ -125,11 +127,16 @@ void zell_byte_say(zell_byte *b,const char *text,int64_t now_ms){
  b->speech_until_ms=now_ms+zell_byte_speech_ms(text);
 }
 bool zell_byte_idle(const zell_byte *b,int64_t now_ms){return b->active&&b->target<0&&now_ms>=b->speech_until_ms;}
+static void talk_answer(zell_byte *b,const char *reply,int kind,int64_t now_ms);
 void zell_byte_apply_line(zell_byte *b,const char *line,int64_t now_ms){
- char place[64],speech[ZELL_BYTE_LINE_MAX+1];
+ char place[64],speech[ZELL_BYTE_SAY_MAX+1];
+ int reply=zell_byte_parse_reply(line,speech,sizeof speech);
+ if(reply!=ZELL_BYTE_LINE_BAD){talk_answer(b,speech,reply,now_ms);return;}
  int kind=zell_byte_parse_line(line,place,sizeof place,speech,sizeof speech);
  if(kind==ZELL_BYTE_LINE_ACT){
   b->brain_error=false;b->acts++;
+  /* Talking with Kilix: he stays put and keeps his answer on show. */
+  if(b->talk!=ZELL_BYTE_TALK_NONE)return;
   int index=zell_byte_place_index(place);
   if(index>=0)zell_byte_go(b,index);
   zell_byte_say(b,speech,now_ms);
@@ -282,8 +289,9 @@ static void brain_pump(zell_byte *b,int64_t now_ms){
     continue;
    }
    if(b->discarding)continue;
-   /* Allow 240 bytes plus a carriage return; longer lines are dropped. */
-   if(b->rlen>=ZELL_BYTE_LINE_MAX+1){b->discarding=true;b->rlen=0;continue;}
+   /* Allow a full reply line plus a carriage return; longer lines are
+    * dropped. Act lines keep their own 240-byte limit in the parser. */
+   if(b->rlen>=ZELL_BYTE_READ_MAX+1){b->discarding=true;b->rlen=0;continue;}
    b->rbuf[b->rlen++]=ch;
   }
  }
@@ -310,6 +318,520 @@ static void brain_send_world(zell_scene *s,int64_t now_ms){
  /* A full pipe drops this update; a closed one ends the brain. */
  if(put<0&&errno!=EAGAIN&&errno!=EWOULDBLOCK&&errno!=EINTR)brain_dead(b,now_ms);
 }
+/* ---- talking and log summaries (.briefs/byte-talk-protocol.md) ---- */
+/* Bytes of s[0..n) to keep so at most max remain, never splitting a character. */
+static size_t utf8_cut(const char *s,size_t n,size_t max){
+ if(n<=max)return n;
+ size_t k=max;
+ while(k>0&&((unsigned char)s[k]&0xc0u)==0x80u)k--;
+ return k;
+}
+int zell_byte_parse_reply(const char *line,char *reply,size_t cap){
+ if(reply&&cap)reply[0]=0;
+ if(!line||!reply||!cap)return ZELL_BYTE_LINE_BAD;
+ size_t n=strlen(line);
+ if(n&&line[n-1]=='\r')n--;
+ const char *body;int kind;
+ if(n>=4&&!memcmp(line,"say\t",4)){body=line+4;kind=ZELL_BYTE_LINE_SAY;}
+ else if(n>=11&&!memcmp(line,"offer\tlogs\t",11)){body=line+11;kind=ZELL_BYTE_LINE_OFFER;}
+ else return ZELL_BYTE_LINE_BAD;
+ size_t len=n-(size_t)(body-line);
+ if(memchr(body,'\t',len))return ZELL_BYTE_LINE_BAD;
+ len=utf8_cut(body,len,ZELL_BYTE_SAY_MAX);
+ size_t k=0;
+ for(size_t i=0;i<len&&k+1<cap;i++){
+  unsigned char ch=(unsigned char)body[i];
+  if(ch<32||ch==127)continue;
+  reply[k++]=(char)ch;
+ }
+ reply[k]=0;
+ return kind;
+}
+
+static bool put_text(char *out,size_t cap,size_t *at,const char *text,size_t n){
+ if(*at+n+1>cap)return false;
+ memcpy(out+*at,text,n);*at+=n;out[*at]=0;
+ return true;
+}
+int zell_byte_ask_json(const char *text,char *out,size_t cap){
+ static const char head[]="{\"type\":\"ask\",\"text\":\"",tail[]="\"}\n";
+ size_t at=0,n=text?utf8_cut(text,strlen(text),ZELL_BYTE_ASK_MAX):0;
+ if(!out||cap==0)return -1;
+ out[0]=0;
+ if(!put_text(out,cap,&at,head,sizeof head-1))return -1;
+ for(size_t i=0;i<n;i++){
+  unsigned char ch=(unsigned char)text[i];char esc[8];size_t len;
+  if(ch=='"'||ch=='\\'){esc[0]='\\';esc[1]=(char)ch;len=2;}
+  else if(ch<32||ch==127){snprintf(esc,sizeof esc,"\\u%04x",(unsigned)ch);len=6;}
+  else {esc[0]=(char)ch;len=1;}
+  if(!put_text(out,cap,&at,esc,len))return -1;
+ }
+ if(!put_text(out,cap,&at,tail,sizeof tail-1))return -1;
+ return (int)at;
+}
+
+bool zell_byte_valid_id(const char *id){
+ if(!id||!*id||*id=='-')return false;
+ size_t n=0;
+ for(;*id;id++,n++){unsigned char ch=(unsigned char)*id;if(ch<=32||ch==127)return false;}
+ return n<ZELL_BYTE_ID_MAX;
+}
+
+/* A small JSON reader for the one `logs list` object. */
+typedef struct { const char *p; int depth; } json_in;
+static void json_ws(json_in *j){while(*j->p==' '||*j->p=='\t'||*j->p=='\n'||*j->p=='\r')j->p++;}
+static bool json_lit(json_in *j,const char *word){
+ size_t n=strlen(word);
+ if(strncmp(j->p,word,n))return false;
+ j->p+=n;return true;
+}
+static int hex4(const char *p){
+ int v=0;
+ for(int i=0;i<4;i++){
+  char ch=p[i];int d=ch>='0'&&ch<='9'?ch-'0':ch>='a'&&ch<='f'?ch-'a'+10:ch>='A'&&ch<='F'?ch-'A'+10:-1;
+  if(d<0)return -1;
+  v=v*16+d;
+ }
+ return v;
+}
+/* A string into out (NULL to skip). *fit goes false when it was cut. */
+static bool json_string(json_in *j,char *out,size_t cap,bool *fit){
+ size_t k=0;
+ if(fit)*fit=true;
+ if(out&&cap)out[0]=0;
+ if(*j->p!='"')return false;
+ j->p++;
+ for(;;){
+  unsigned char ch=(unsigned char)*j->p;
+  char buf[4];size_t len=0;
+  if(ch==0||ch<32)return false;
+  j->p++;
+  if(ch=='"')break;
+  if(ch!='\\'){buf[0]=(char)ch;len=1;}
+  else {
+   char e=*j->p++;
+   switch(e){
+    case '"':case '\\':case '/':buf[0]=e;len=1;break;
+    case 'b':case 'f':case 'n':case 'r':case 't':buf[0]=' ';len=1;break;
+    case 'u':{
+     long cp=hex4(j->p);
+     if(cp<0)return false;
+     j->p+=4;
+     if(cp>=0xd800&&cp<0xdc00){
+      if(j->p[0]!='\\'||j->p[1]!='u')return false;
+      long lo=hex4(j->p+2);
+      if(lo<0xdc00||lo>0xdfff)return false;
+      j->p+=6;cp=0x10000+((cp-0xd800)<<10)+(lo-0xdc00);
+     }else if(cp>=0xdc00&&cp<0xe000)return false;
+     if(cp<0x80){buf[0]=(char)(cp<32?' ':cp);len=1;}
+     else if(cp<0x800){buf[0]=(char)(0xc0|(cp>>6));buf[1]=(char)(0x80|(cp&0x3f));len=2;}
+     else if(cp<0x10000){buf[0]=(char)(0xe0|(cp>>12));buf[1]=(char)(0x80|((cp>>6)&0x3f));buf[2]=(char)(0x80|(cp&0x3f));len=3;}
+     else {buf[0]=(char)(0xf0|(cp>>18));buf[1]=(char)(0x80|((cp>>12)&0x3f));buf[2]=(char)(0x80|((cp>>6)&0x3f));buf[3]=(char)(0x80|(cp&0x3f));len=4;}
+     break;
+    }
+    default:return false;
+   }
+  }
+  if(!out)continue;
+  if(k+len+1>cap){if(fit)*fit=false;continue;}
+  memcpy(out+k,buf,len);k+=len;out[k]=0;
+ }
+ return true;
+}
+static bool json_skip(json_in *j){
+ json_ws(j);
+ if(++j->depth>32)return false;
+ bool ok=true;
+ char ch=*j->p;
+ if(ch=='"')ok=json_string(j,NULL,0,NULL);
+ else if(ch=='{'||ch=='['){
+  char end=ch=='{'?'}':']';
+  j->p++;json_ws(j);
+  if(*j->p==end)j->p++;
+  else for(;;){
+   if(ch=='{'){json_ws(j);if(!json_string(j,NULL,0,NULL)){ok=false;break;}json_ws(j);if(*j->p!=':'){ok=false;break;}j->p++;}
+   if(!json_skip(j)){ok=false;break;}
+   json_ws(j);
+   if(*j->p==','){j->p++;continue;}
+   if(*j->p==end){j->p++;break;}
+   ok=false;break;
+  }
+ }else if(ch=='t')ok=json_lit(j,"true");
+ else if(ch=='f')ok=json_lit(j,"false");
+ else if(ch=='n')ok=json_lit(j,"null");
+ else if(ch=='-'||(ch>='0'&&ch<='9')){
+  const char *start=j->p;
+  while(*j->p=='-'||*j->p=='+'||*j->p=='.'||*j->p=='e'||*j->p=='E'||(*j->p>='0'&&*j->p<='9'))j->p++;
+  ok=j->p>start;
+ }else ok=false;
+ j->depth--;
+ return ok;
+}
+/* One {"id":..,"title":..,"available":..} row. A row with an unusable id is
+ * read but not kept (*keep false). */
+static bool json_row(json_in *j,zell_byte_log_row *row,bool *keep){
+ bool have_id=false,id_fit=true;
+ memset(row,0,sizeof *row);row->available=true;*keep=false;
+ json_ws(j);
+ if(*j->p!='{')return json_skip(j);
+ j->p++;json_ws(j);
+ if(*j->p=='}'){j->p++;return true;}
+ for(;;){
+  char key[16];bool fit;
+  json_ws(j);
+  if(!json_string(j,key,sizeof key,&fit))return false;
+  json_ws(j);
+  if(*j->p!=':')return false;
+  j->p++;json_ws(j);
+  if(fit&&!strcmp(key,"id")&&*j->p=='"'){if(!json_string(j,row->id,sizeof row->id,&id_fit))return false;have_id=true;}
+  else if(fit&&!strcmp(key,"title")&&*j->p=='"'){if(!json_string(j,row->title,sizeof row->title,&fit))return false;}
+  else if(fit&&!strcmp(key,"available")&&(*j->p=='t'||*j->p=='f')){row->available=*j->p=='t';if(!json_skip(j))return false;}
+  else if(!json_skip(j))return false;
+  json_ws(j);
+  if(*j->p==','){j->p++;continue;}
+  if(*j->p=='}'){j->p++;break;}
+  return false;
+ }
+ if(!have_id||!id_fit||!zell_byte_valid_id(row->id))return true;
+ if(!row->title[0])snprintf(row->title,sizeof row->title,"%s",row->id);
+ *keep=true;
+ return true;
+}
+static bool json_rows(json_in *j,zell_byte_log_row *rows,int *count){
+ *count=0;
+ json_ws(j);
+ if(*j->p!='[')return false;
+ j->p++;json_ws(j);
+ if(*j->p==']'){j->p++;return true;}
+ for(;;){
+  zell_byte_log_row row;bool keep;
+  if(!json_row(j,&row,&keep))return false;
+  if(keep&&*count<ZELL_BYTE_LOG_ROWS)rows[(*count)++]=row;
+  json_ws(j);
+  if(*j->p==','){j->p++;continue;}
+  if(*j->p==']'){j->p++;return true;}
+  return false;
+ }
+}
+bool zell_byte_parse_logs(const char *json,zell_byte_logs *out){
+ json_in j={json,0};
+ if(!json||!out)return false;
+ memset(out,0,sizeof *out);
+ json_ws(&j);
+ if(*j.p!='{')return false;
+ j.p++;json_ws(&j);
+ if(*j.p=='}')j.p++;
+ else for(;;){
+  char key[16];bool fit;
+  json_ws(&j);
+  if(!json_string(&j,key,sizeof key,&fit))return false;
+  json_ws(&j);
+  if(*j.p!=':')return false;
+  j.p++;
+  if(fit&&!strcmp(key,"sources")){if(!json_rows(&j,out->source,&out->sources))return false;}
+  else if(fit&&!strcmp(key,"models")){if(!json_rows(&j,out->model,&out->models))return false;}
+  else if(!json_skip(&j))return false;
+  json_ws(&j);
+  if(*j.p==','){j.p++;continue;}
+  if(*j.p=='}'){j.p++;break;}
+  return false;
+ }
+ json_ws(&j);
+ if(*j.p)return false;
+ for(int i=0;i<out->models;i++)out->model[i].available=true;
+ return true;
+}
+
+/* Append one word to buf as a new argv entry. */
+static bool argv_add(char *buf,size_t cap,size_t *at,char **argv,int *n,int max,const char *word){
+ size_t len=strlen(word);
+ if(*n>=max-1||*at+len+1>cap)return false;
+ memcpy(buf+*at,word,len+1);
+ argv[(*n)++]=buf+*at;*at+=len+1;argv[*n]=NULL;
+ return true;
+}
+static bool argv_words(char *buf,size_t cap,size_t *at,char **argv,int *n,int max,const char *text,const char *stop){
+ char word[1024];
+ while(text&&*text){
+  while(*text==' ')text++;
+  if(!*text)break;
+  size_t len=0;
+  while(text[len]&&text[len]!=' ')len++;
+  if(len>=sizeof word)return false;
+  memcpy(word,text,len);word[len]=0;text+=len;
+  if(!argv_add(buf,cap,at,argv,n,max,word))return false;
+  if(stop){const char *base=strrchr(word,'/');if(!strcmp(base?base+1:word,stop))return true;}
+ }
+ return !stop;
+}
+int zell_byte_logs_argv(char *buf,size_t cap,char **argv,int max){
+ size_t at=0;int n=0;
+ if(!buf||!argv||max<3||cap==0)return 0;
+ argv[0]=NULL;
+ const char *env=getenv("ZELL_BYTE_LOGS");
+ if(env&&strspn(env," ")<strlen(env)){
+  if(!argv_words(buf,cap,&at,argv,&n,max,env,NULL))n=0;
+  argv[n]=NULL;
+  return n;
+ }
+ /* The brain's own program, up to kilix-npc-llm, with "logs" for "ambient ...". */
+ const char *brain=getenv("ZELL_BYTE_BRAIN");
+ if(brain&&*brain&&argv_words(buf,cap,&at,argv,&n,max,brain,"kilix-npc-llm")&&argv_add(buf,cap,&at,argv,&n,max,"logs"))return n;
+ at=0;n=0;
+ if(!argv_add(buf,cap,&at,argv,&n,max,"kilix-npc-llm")||!argv_add(buf,cap,&at,argv,&n,max,"logs"))n=0;
+ argv[n]=NULL;
+ return n;
+}
+int zell_byte_summarize_argv(const char *script,const char *source,const char *model,const char *title,
+                             char *buf,size_t cap,char **argv,int max){
+ size_t at=0;int n=0;
+ if(!script||!*script||!buf||!argv||max<1||!zell_byte_valid_id(source)||!zell_byte_valid_id(model))return -1;
+ argv[0]=NULL;
+ const char *head[]={"python3",script,"--byte-summarize",source,model,title&&*title?title:source,"--"};
+ for(size_t i=0;i<sizeof head/sizeof *head;i++)if(!argv_add(buf,cap,&at,argv,&n,max,head[i]))return -1;
+ char words[2048];char *cmd[24];
+ int count=zell_byte_logs_argv(words,sizeof words,cmd,24);
+ if(count<1)return -1;
+ for(int i=0;i<count;i++)if(!argv_add(buf,cap,&at,argv,&n,max,cmd[i]))return -1;
+ return n;
+}
+
+bool zell_byte_in_reach(const zell_scene *s){
+ if(!s||s->room!=0||!s->byte.active)return false;
+ float dx=s->x-s->byte.x,dy=s->y-s->byte.y,d=sqrtf(dx*dx+dy*dy);
+ if(d>ZELL_BYTE_TALK_NEAR)return false;
+ int n=zell_desktop_near(s);
+ if(n<0)return true;
+ float sx=s->x-zell_stations[n].x*(float)ZELL_WORLD_W,sy=s->y-zell_stations[n].y*(float)ZELL_WORLD_H;
+ return d<sqrtf(sx*sx+sy*sy);
+}
+static void face_kilix(zell_scene *s){
+ zell_byte *b=&s->byte;
+ float dx=s->x-b->x,dy=s->y-b->y;
+ if(fabsf(dx)>fabsf(dy))b->direction=dx<0?ZELL_DIR_LEFT:ZELL_DIR_RIGHT;
+ else b->direction=dy<0?ZELL_DIR_UP:ZELL_DIR_DOWN;
+}
+void zell_byte_open(zell_scene *s){
+ zell_byte *b=&s->byte;
+ b->talk=ZELL_BYTE_TALK_MENU;b->talk_back=ZELL_BYTE_TALK_MENU;
+ b->menu_index=0;b->menu_hold=0;b->scroll=0;
+ s->mode=ZELL_MODE_BYTE;s->running=false;s->step=0;s->step_ticks=0;
+ b->step_ticks=0;face_kilix(s);
+}
+
+static void list_stop(zell_byte *b){
+ if(b->list_fd>=0)close(b->list_fd);
+ b->list_fd=-1;
+ if(b->list_pid>0){
+  kill(b->list_pid,SIGKILL);
+  if(waitpid(b->list_pid,NULL,WNOHANG)!=b->list_pid){
+   int i=0;
+   while(i<4&&b->list_reap[i]>0)i++;
+   if(i==4){waitpid(b->list_reap[0],NULL,WNOHANG);i=0;}
+   b->list_reap[i]=b->list_pid;
+  }
+ }
+ b->list_pid=0;b->list_len=0;
+}
+static int talk_rows(const zell_byte *b){
+ if(b->talk==ZELL_BYTE_TALK_MENU)return ZELL_BYTE_MENU_ITEMS;
+ if(b->talk==ZELL_BYTE_TALK_SOURCES)return b->logs.sources;
+ if(b->talk==ZELL_BYTE_TALK_MODELS)return b->logs.models;
+ return 0;
+}
+static bool row_ok(const zell_byte *b,int i){
+ return b->talk!=ZELL_BYTE_TALK_SOURCES||(i>=0&&i<b->logs.sources&&b->logs.source[i].available);
+}
+static void talk_close(zell_scene *s){
+ zell_byte *b=&s->byte;
+ list_stop(b);
+ b->talk=ZELL_BYTE_TALK_NONE;
+ if(s->mode==ZELL_MODE_BYTE)s->mode=ZELL_MODE_WALK;
+ s->menu_hold=0;
+}
+static void talk_escape(zell_scene *s){
+ zell_byte *b=&s->byte;
+ switch(b->talk){
+  case ZELL_BYTE_TALK_ASK:b->talk=ZELL_BYTE_TALK_MENU;b->menu_index=0;break;
+  case ZELL_BYTE_TALK_LISTING:case ZELL_BYTE_TALK_SOURCES:
+   list_stop(b);b->list_request=false;
+   b->talk=b->talk_back;b->menu_index=b->talk==ZELL_BYTE_TALK_MENU?1:0;break;
+  case ZELL_BYTE_TALK_MODELS:b->talk=ZELL_BYTE_TALK_SOURCES;b->menu_index=b->source_pick;break;
+  default:talk_close(s);break;
+ }
+}
+void zell_byte_controls(zell_scene *s,const zell_controls *c){
+ zell_byte *b=&s->byte;
+ s->running=false;s->step=0;s->step_ticks=0;
+ if(b->talk==ZELL_BYTE_TALK_NONE||!b->active){talk_close(s);return;}
+ if(c->cancel){talk_escape(s);return;}
+ if(b->talk==ZELL_BYTE_TALK_ASK){
+  zell_edit_text(b->ask,sizeof b->ask,c->edits);
+  if(c->move_y&&b->menu_hold==0){
+   int limit=zell_byte_scroll_limit(s);
+   b->scroll+=c->move_y;
+   if(b->scroll>limit)b->scroll=limit;
+   if(b->scroll<0)b->scroll=0;
+   b->menu_hold=8;
+  }else if(!c->move_y)b->menu_hold=0;else b->menu_hold--;
+  if(c->confirm&&b->ask[0]&&!b->ask_pending)b->ask_request=true;
+  return;
+ }
+ int rows=talk_rows(b);
+ if(!rows)return;
+ if(c->move_y&&b->menu_hold==0){
+  /* Greyed sources are passed over. */
+  int i=b->menu_index;
+  for(int step=0;step<rows;step++){i=(i+c->move_y+rows)%rows;if(row_ok(b,i))break;}
+  if(row_ok(b,i))b->menu_index=i;
+  b->menu_hold=9;
+ }else if(!c->move_y)b->menu_hold=0;else b->menu_hold--;
+ if(!c->confirm||b->menu_index<0||b->menu_index>=rows||!row_ok(b,b->menu_index))return;
+ switch(b->talk){
+  case ZELL_BYTE_TALK_MENU:
+   if(b->menu_index==0){b->talk=ZELL_BYTE_TALK_ASK;b->ask[0]=0;b->scroll=0;b->menu_hold=0;}
+   else if(b->menu_index==1){b->talk_back=ZELL_BYTE_TALK_MENU;b->talk=ZELL_BYTE_TALK_LISTING;b->list_request=true;}
+   else talk_close(s);
+   break;
+  case ZELL_BYTE_TALK_SOURCES:b->source_pick=b->menu_index;b->talk=ZELL_BYTE_TALK_MODELS;b->menu_index=0;break;
+  case ZELL_BYTE_TALK_MODELS:b->model_pick=b->menu_index;b->summarize_request=true;talk_close(s);break;
+  default:break;
+ }
+}
+
+/* Byte's answer: in his bubble and, for the talk panel, in reply. */
+static void talk_show(zell_byte *b,const char *text,int64_t now_ms){
+ snprintf(b->reply,sizeof b->reply,"%s",text);
+ b->scroll=0;
+ zell_byte_say(b,text,now_ms);
+}
+static void talk_answer(zell_byte *b,const char *reply,int kind,int64_t now_ms){
+ /* Answers come in order; one with no ask waiting is stale. */
+ if(!b->ask_pending)return;
+ b->ask_pending=false;b->answers++;
+ talk_show(b,reply[0]?reply:"Hmm.",now_ms);
+ if(kind==ZELL_BYTE_LINE_OFFER&&b->talk==ZELL_BYTE_TALK_ASK){
+  b->talk_back=ZELL_BYTE_TALK_ASK;b->talk=ZELL_BYTE_TALK_LISTING;b->list_request=true;
+ }
+}
+static void brain_kill(zell_byte *b,int64_t now_ms){
+ if(b->pid>0)kill(b->pid,SIGTERM);
+ brain_dead(b,now_ms);
+}
+static void ask_send(zell_byte *b,int64_t now_ms){
+ char line[ZELL_BYTE_ASK_MAX*6+64];
+ int n=zell_byte_ask_json(b->ask,line,sizeof line);
+ b->ask[0]=0;
+ if(!b->brain_live||n<=0){talk_show(b,ZELL_BYTE_OFFLINE,now_ms);return;}
+ ssize_t put=write(b->in_fd,line,(size_t)n);
+ if(put==n){b->ask_pending=true;b->ask_sent_ms=now_ms;b->reply[0]=0;b->scroll=0;return;}
+ /* A part line would garble the protocol: that brain is done. */
+ if(put>0||(put<0&&errno!=EAGAIN&&errno!=EWOULDBLOCK&&errno!=EINTR))brain_kill(b,now_ms);
+ talk_show(b,ZELL_BYTE_OFFLINE,now_ms);
+}
+static void list_fail(zell_byte *b,const char *why,int64_t now_ms){
+ list_stop(b);
+ if(b->talk==ZELL_BYTE_TALK_LISTING){b->talk=b->talk_back;b->menu_index=b->talk==ZELL_BYTE_TALK_MENU?1:0;}
+ talk_show(b,why,now_ms);
+}
+static void list_start(zell_byte *b,int64_t now_ms){
+ char buf[4096];char *argv[26];int out[2];
+ int n=zell_byte_logs_argv(buf,sizeof buf,argv,25);
+ list_stop(b);
+ if(n<1){list_fail(b,"I don't know which logs command to run.",now_ms);return;}
+ argv[n++]="list";argv[n]=NULL;
+ if(pipe(out)!=0){list_fail(b,"I couldn't start the log list.",now_ms);return;}
+ pid_t pid=fork();
+ if(pid<0){close(out[0]);close(out[1]);list_fail(b,"I couldn't start the log list.",now_ms);return;}
+ if(pid==0){
+  int null=open("/dev/null",O_RDWR);
+  if(null>=0){dup2(null,0);dup2(null,2);}
+  dup2(out[1],1);
+  for(int fd=3;fd<256;fd++)close(fd);
+  signal(SIGPIPE,SIG_DFL);
+  execvp(argv[0],argv);
+  _exit(127);
+ }
+ close(out[1]);
+ fcntl(out[0],F_SETFD,FD_CLOEXEC);
+ fcntl(out[0],F_SETFL,fcntl(out[0],F_GETFL)|O_NONBLOCK);
+ b->list_pid=pid;b->list_fd=out[0];b->list_len=0;b->list_started_ms=now_ms;
+}
+static void list_done(zell_byte *b,int64_t now_ms){
+ b->list_buf[b->list_len]=0;
+ bool empty=strspn(b->list_buf," \t\r\n")==b->list_len;
+ zell_byte_logs logs;
+ if(empty){list_fail(b,"I couldn't run the logs command.",now_ms);return;}
+ if(!zell_byte_parse_logs(b->list_buf,&logs)){list_fail(b,"The log list came back garbled.",now_ms);return;}
+ int first=-1;
+ for(int i=0;i<logs.sources&&first<0;i++)if(logs.source[i].available)first=i;
+ if(!logs.sources){list_fail(b,"I don't see any logs to summarize.",now_ms);return;}
+ if(first<0){list_fail(b,"None of those logs are available right now.",now_ms);return;}
+ if(!logs.models){list_fail(b,"I have no model to summarize with.",now_ms);return;}
+ list_stop(b);
+ b->logs=logs;
+ if(b->talk==ZELL_BYTE_TALK_LISTING){b->talk=ZELL_BYTE_TALK_SOURCES;b->menu_index=first;b->menu_hold=0;}
+}
+static void list_pump(zell_byte *b,int64_t now_ms){
+ if(b->list_fd<0)return;
+ for(;;){
+  char chunk[1024];
+  ssize_t got=read(b->list_fd,chunk,sizeof chunk);
+  if(got<0&&errno==EINTR)continue;
+  if(got<0&&(errno==EAGAIN||errno==EWOULDBLOCK))break;
+  if(got<=0){list_done(b,now_ms);return;}
+  if(b->list_len+(size_t)got>=sizeof b->list_buf){list_fail(b,"The log list came back garbled.",now_ms);return;}
+  memcpy(b->list_buf+b->list_len,chunk,(size_t)got);b->list_len+=(size_t)got;
+ }
+ if(now_ms-b->list_started_ms>=ZELL_BYTE_LIST_TIMEOUT_MS)list_fail(b,"The log list took too long - try again in a bit.",now_ms);
+}
+static void summarize_start(zell_byte *b,int64_t now_ms){
+ char script[4096],buf[8192];char *argv[40];
+ if(b->source_pick<0||b->source_pick>=b->logs.sources||b->model_pick<0||b->model_pick>=b->logs.models)return;
+ const zell_byte_log_row *src=&b->logs.source[b->source_pick],*model=&b->logs.model[b->model_pick];
+ if(!zell_runtime_tool_path(script,sizeof script,"desktop.py")){talk_show(b,"I can't find Zell's desktop helper.",now_ms);return;}
+ if(zell_byte_summarize_argv(script,src->id,model->id,src->title,buf,sizeof buf,argv,40)<0){talk_show(b,"I can't build that summary command.",now_ms);return;}
+ pid_t pid=fork();
+ if(pid<0){talk_show(b,"I couldn't start the summary.",now_ms);return;}
+ if(pid==0){
+  int null=open("/dev/null",O_RDWR);
+  if(null>=0){dup2(null,0);dup2(null,1);dup2(null,2);}
+  for(int fd=3;fd<256;fd++)close(fd);
+  signal(SIGPIPE,SIG_DFL);
+  execvp(argv[0],argv);
+  _exit(127);
+ }
+ /* An earlier helper still opening its tab is reaped later with the list children. */
+ if(b->summarize_pid>0){
+  int i=0;while(i<3&&b->list_reap[i]>0)i++;
+  b->list_reap[i]=b->summarize_pid;
+ }
+ b->summarize_pid=pid;b->summaries++;
+ talk_show(b,ZELL_BYTE_ON_IT,now_ms);
+}
+static void talk_update(zell_scene *s,int64_t now_ms){
+ zell_byte *b=&s->byte;
+ /* Something else took the screen (a room change, a panel): the talk ends. */
+ if(b->talk!=ZELL_BYTE_TALK_NONE&&(s->mode!=ZELL_MODE_BYTE||s->room!=0))talk_close(s);
+ if(b->ask_request){b->ask_request=false;if(!b->ask_pending)ask_send(b,now_ms);}
+ if(b->ask_pending&&(!b->brain_live||now_ms-b->ask_sent_ms>=ZELL_BYTE_ASK_TIMEOUT_MS)){
+  b->ask_pending=false;
+  if(b->brain_live)brain_kill(b,now_ms);
+  talk_show(b,ZELL_BYTE_OFFLINE,now_ms);
+ }
+ if(b->list_request){b->list_request=false;if(b->talk==ZELL_BYTE_TALK_LISTING)list_start(b,now_ms);}
+ list_pump(b,now_ms);
+ if(b->summarize_request){b->summarize_request=false;summarize_start(b,now_ms);}
+ for(int i=0;i<4;i++)if(b->list_reap[i]>0&&waitpid(b->list_reap[i],NULL,WNOHANG)!=0)b->list_reap[i]=0;
+ if(b->summarize_pid>0){
+  int status=0;
+  pid_t done=waitpid(b->summarize_pid,&status,WNOHANG);
+  if(done!=0){
+   b->summarize_pid=0;
+   if(done>0&&!(WIFEXITED(status)&&WEXITSTATUS(status)==0))talk_show(b,"I couldn't open a tab for that summary.",now_ms);
+  }
+ }
+}
 void zell_byte_update(zell_scene *s,int64_t now_ms){
  zell_byte *b=&s->byte;
  if(!b->active){
@@ -320,6 +842,14 @@ void zell_byte_update(zell_scene *s,int64_t now_ms){
  }
  if(!b->brain_started)brain_start(b,now_ms);
  brain_pump(b,now_ms);
+ talk_update(s,now_ms);
+ if(b->talk!=ZELL_BYTE_TALK_NONE){
+  /* Stopped mid-walk, facing Kilix. The walk picks up where it left off. */
+  b->step_ticks=0;face_kilix(s);
+  if(b->speech[0]&&now_ms>=b->speech_until_ms)b->speech[0]=0;
+  b->idle_since_ms=now_ms;
+  return;
+ }
  bool was_walking=b->target>=0;
  if(s->room==0)zell_byte_walk(s);
  if(was_walking&&b->target<0)b->idle_since_ms=now_ms;
@@ -337,6 +867,8 @@ void zell_byte_update(zell_scene *s,int64_t now_ms){
  }
 }
 void zell_byte_shutdown(zell_byte *b){
+ if(b->active)list_stop(b);
+ for(int i=0;i<4;i++)if(b->list_reap[i]>0){waitpid(b->list_reap[i],NULL,WNOHANG);b->list_reap[i]=0;}
  brain_close(b);
  if(b->pid>0){
   kill(b->pid,SIGTERM);
@@ -349,6 +881,11 @@ void zell_byte_shutdown(zell_byte *b){
  b->brain_started=false;
 }
 int zell_byte_art(const zell_byte *b,int tick){
+ /* Talking, he turns toward Kilix: the first frame of that walk row. */
+ if(b->talk!=ZELL_BYTE_TALK_NONE&&b->direction!=ZELL_DIR_DOWN){
+  int row=b->direction==ZELL_DIR_LEFT?1:b->direction==ZELL_DIR_RIGHT?2:3;
+  return ZELL_ART_GEEK+row*4;
+ }
  if(b->step_ticks>0){
   int row=b->direction==ZELL_DIR_DOWN?0:b->direction==ZELL_DIR_LEFT?1:b->direction==ZELL_DIR_RIGHT?2:3;
   return ZELL_ART_GEEK+row*4+((b->step_ticks-1)/8)%4;

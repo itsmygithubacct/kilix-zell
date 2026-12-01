@@ -586,6 +586,8 @@ int zell_desktop_tick(zell_scene *s,const zell_controls *c){
   }
   return 1;
  }
+ /* Byte's menu and conversation take every key until Escape backs out. */
+ if(s->mode==ZELL_MODE_BYTE){zell_byte_controls(s,c);return 1;}
  if(c->launcher&&s->mode!=ZELL_MODE_WAIT){s->running=false;s->mode=s->mode==ZELL_MODE_LAUNCHER?ZELL_MODE_WALK:ZELL_MODE_LAUNCHER;s->menu_index=0;s->menu_hold=0;s->launcher_query[0]=0;return 1;}
  if(s->mode==ZELL_MODE_WALK){
   if(s->room==1&&s->command_focus)return 1;
@@ -654,8 +656,12 @@ int zell_desktop_tick(zell_scene *s,const zell_controls *c){
    s->running=false;
   }
   if(s->room==0&&s->y/(float)ZELL_WORLD_H>.975f)s->leave=true;
-  if(c->confirm){int n=zell_desktop_near(s);
- if(n>=0)open_station(s,n);}
+  if(c->confirm){
+   /* Byte answers Enter when he is nearer than any station. */
+   if(zell_byte_in_reach(s)){zell_byte_open(s);return 1;}
+   int n=zell_desktop_near(s);
+   if(n>=0)open_station(s,n);
+  }
   if(c->cancel){s->running=false;s->mode=ZELL_MODE_LAUNCHER;s->menu_index=0;}
   return 1;
  }

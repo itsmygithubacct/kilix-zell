@@ -294,5 +294,27 @@ class OpenTabEnvironment(unittest.TestCase):
             d.open_tab(['/bin/true'])
         command=run.call_args.args[0]
         self.assertEqual(command[command.index('--')+1],sys.executable)
+    def test_byte_summarize_builds_an_argv_list(self):
+        self.assertEqual(d.byte_summarize_command('journal','ollama:qwen3.5:4b',['kilix-npc-llm','logs']),
+                         ['kilix-npc-llm','logs','summarize','--source','journal','--model','ollama:qwen3.5:4b'])
+        for source in ['','-x','--source=evil','a b','a;b\n','x'*96]:
+            self.assertIsNone(d.byte_summarize_command(source,'m',['kilix-npc-llm','logs']))
+        self.assertIsNone(d.byte_summarize_command('journal','-m',['kilix-npc-llm','logs']))
+        self.assertIsNone(d.byte_summarize_command('journal','m',[]))
+    def test_byte_summarize_opens_a_titled_tab(self):
+        with patch.object(d,'open_tab',return_value=0) as tab:
+            self.assertEqual(d.byte_summarize(['journal','kilix-harness','System journal\t(this boot)','--','/opt/k/kilix-npc-llm','logs']),0)
+        tab.assert_called_once_with(['/opt/k/kilix-npc-llm','logs','summarize','--source','journal','--model','kilix-harness'],
+                                    title='Byte / System journal (this boot)')
+        with patch.object(d,'open_tab') as tab:
+            self.assertEqual(d.byte_summarize(['journal','m','T','kilix-npc-llm','logs']),2)
+            self.assertEqual(d.byte_summarize(['-rf','m','T','--','kilix-npc-llm']),2)
+            self.assertEqual(d.byte_summarize(['journal','m','T','--']),2)
+            tab.assert_not_called()
+    def test_byte_summarize_entry_point_refuses_bad_ids(self):
+        script=Path(__file__).resolve().parents[1]/'tools/desktop.py'
+        result=subprocess.run([sys.executable,str(script),'--byte-summarize','--evil','m','T','--','true'],
+                              capture_output=True,text=True,timeout=30)
+        self.assertEqual(result.returncode,1)
 
 if __name__=='__main__':unittest.main()

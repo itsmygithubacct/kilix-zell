@@ -173,10 +173,19 @@ Byte is a computer geek who wanders the cave in Zell Neuronte. He walks between 
 
 His choices come from a brain process, `kilix-npc-llm ambient <app dir>/byte.json`, started once when the desktop opens. `ambient` uses a d3 decision model to pick where he goes and whether he speaks, and Qwen 3.5 0.8B to write the line. Zell sends it a `world` line on stdin when Byte is idle and reads `act<TAB>place<TAB>speech` lines back without ever blocking a frame. If the brain is missing, fails or exits, Byte keeps wandering on a 10–20 s timer and says nothing.
 
+### Talking to Byte
+
+Walk up to Byte and press Enter. He answers when he is within about 90 units of Kilix and nearer than the nearest station; otherwise Enter goes to the station as before. He stops walking and turns to face Kilix while his menu is open, and carries on afterwards. Escape always backs out one level.
+
+- **Talk** opens the same ask box as the wizard. Type a question and press Enter. The panel says "Byte is thinking..." until he answers; the answer shows in his speech bubble and in the panel, where Up/Down scroll it. Ask again as often as you like, one question at a time. Zell sends the brain `{"type":"ask","text":...}` and reads back `say<TAB>reply`, or `offer<TAB>logs<TAB>reply` when you asked about logs, which shows the reply and then opens the log menu. If the brain is not running, Byte says "My brain's offline right now - try again in a bit."
+- **Summarize a log** runs `<logs command> list` in the background (5 s limit) and shows its sources; unavailable ones are greyed and cannot be chosen. Pick a source, then a model, and Byte says "On it! Check the new tab." The summary runs in a new Kilix tab titled `Byte / <source>`, as `<logs command> summarize --source ID --model ID`, through `tools/desktop.py --byte-summarize`. Commands are argument lists, never shell text. If the list fails, times out or comes back garbled, Byte says so in one line.
+- **Never mind** closes the menu.
+
 - `ZELL_BYTE=off` removes Byte.
 - `ZELL_BYTE_BRAIN="program arg ..."` replaces the brain command (split on spaces).
+- `ZELL_BYTE_LOGS="program arg ..."` sets the logs command (split on spaces), for example `kilix-npc-llm logs`; Zell appends `list` or `summarize ...`. Without it Zell uses the brain's program up to `kilix-npc-llm` followed by `logs`, or plain `kilix-npc-llm logs`.
 - `make install` puts the default character document, `src/byte.json`, beside `zell-neuronte` in the install directory (`$GPU_TERMINAL_HOME/kilix/data/desktop-apps/kilix-zell/byte.json` by default). A source checkout uses `src/byte.json`.
-- `make test-byte` checks his places, walking, that Kilix cannot pass through him, the line protocol, the timer fallback and a fake brain (`tests/fake-byte-brain`).
+- `make test-byte` checks his places, walking, that Kilix cannot pass through him, the line protocol, the timer fallback and a fake brain (`tests/fake-byte-brain`), plus talking (ask/answer order, the offline line, say/offer parsing) and the log menus against a fake logs command (`tests/fake-byte-logs`: good, malformed, silent and hung lists, and the summary command line).
 
 ## Tests and artwork
 

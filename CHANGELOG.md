@@ -4,6 +4,7 @@
 
 These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 
+- Talk to Byte: press Enter beside him for Talk, Summarize a log, or Never mind. He stops and faces Kilix while you talk, answers typed questions in his speech bubble and a scrollable panel, and says when his brain is offline. Summarize a log lists the log sources and models from `kilix-npc-llm logs list` without pausing the cave, then runs the summary you pick in a new Kilix tab. `ZELL_BYTE_LOGS` sets the logs command.
 - Stop Kilix at the rocks and lanterns around the Game Room floor. The stairs between them stay open.
 - Draw the Game Room's chess table, stools, pool table and pinball over Kilix only when he stands behind them. The left stool's front leg now stands behind the rock instead of on it.
 - Hop up onto the Game Room's right stool at the chess table to play Chess Bash. Zell installs Kilix's pinned build the first time, then opens it in a new tab. Enter on the stool plays again, and walking away hops down.

@@ -31,5 +31,7 @@ void zell_campfire_rect(int canvas_w, int canvas_h, int index,
                         int *x, int *y, int *width, int *height);
 
 int zell_service_scroll_limit(const zell_scene *scene);
+/* Rows Byte's last reply scrolls by in the talk panel. */
+int zell_byte_scroll_limit(const zell_scene *scene);
 
 #endif

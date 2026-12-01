@@ -1,0 +1,10 @@
+#!/bin/sh
+# A stand-in for "kilix-npc-llm logs". FAKE_BYTE_LOGS picks the behaviour:
+# ok (default), bad (cut-off JSON), slow (never answers), fail (no output).
+[ "$1" = list ] || exit 2
+case ${FAKE_BYTE_LOGS:-ok} in
+  ok) printf '%s\n' '{"sources":[{"id":"journal","title":"System journal (this boot, warnings)","available":true},{"id":"kilix","title":"Kilix é logs","available":false},{"id":"-rf","title":"Bad id"},{"id":"rollouts","title":"Agent rollouts","available":true,"extra":[1,2.5e3,null,{"x":"y"}]}],"models":[{"id":"kilix-harness","title":"kilix-harness (Codex gpt-6-luna)"},{"id":"ollama:qwen3.5:4b","title":"Qwen 3.5 4B (local, Ollama)"}],"version":1}' ;;
+  bad) printf '{"sources":[{"id":"journal"' ;;
+  slow) exec sleep 30 ;;
+  *) exit 3 ;;
+esac

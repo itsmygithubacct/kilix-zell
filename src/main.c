@@ -952,6 +952,7 @@ static void read_controls(zell_scene *scene, zell_controls *controls)
     bool page_keys = zell_theater_wants_keys(scene);
     bool typing = scene->mode == ZELL_MODE_QUESTION || scene->mode == ZELL_MODE_TYPE || scene->mode==ZELL_MODE_LAUNCHER ||
                   (scene->mode == ZELL_MODE_SERVICE && scene->service_phase == 1) ||
+                  (scene->mode == ZELL_MODE_BYTE && scene->byte.talk == ZELL_BYTE_TALK_ASK) ||
                   zell_theater_typing(scene) || page_keys;
 
     controls->run = !typing &&

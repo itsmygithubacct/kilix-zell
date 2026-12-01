@@ -368,10 +368,11 @@ $(BUILD)/command_term.o: $(ROOT)/src/command_term.c | $(BUILD)
 $(BUILD)/desktop.o: $(ROOT)/src/desktop.c $(ROOT)/src/desktop.h $(ROOT)/src/desktop_collide.inc $(ROOT)/src/desktop_command.inc $(ROOT)/src/desktop_theater.inc | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/byte.o: $(ROOT)/src/byte.c $(ROOT)/src/byte.h $(ROOT)/src/scene.h $(ROOT)/src/desktop.h $(ROOT)/src/desktop_assets.h | $(BUILD)
+$(BUILD)/byte.o: $(ROOT)/src/byte.c $(ROOT)/src/byte.h $(ROOT)/src/scene.h $(ROOT)/src/desktop.h $(ROOT)/src/desktop_assets.h $(ROOT)/src/draw.h $(ROOT)/src/runtime.h | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-# Byte: place points, walking, the brain line protocol and its fallback.
+# Byte: place points, walking, the brain line protocol and its fallback,
+# talking, and the log-summary menus.
 $(BUILD)/test_byte.o: $(ROOT)/tests/test_byte.c $(ROOT)/src/byte.h $(ROOT)/src/scene.h | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
@@ -381,7 +382,7 @@ $(BUILD)/test-byte: $(BUILD)/test_byte.o $(filter-out $(BUILD)/main.o,$(APP_OBJS
 .PHONY: test-byte
 test: test-byte
 test-byte: $(BUILD)/test-byte
-	$(BUILD)/test-byte $(ROOT)/tests/fake-byte-brain
+	$(BUILD)/test-byte $(ROOT)/tests/fake-byte-brain $(ROOT)/tests/fake-byte-logs
 
 $(BUILD)/art_%.o: $(ROOT)/src/desktop_art/%.c | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@

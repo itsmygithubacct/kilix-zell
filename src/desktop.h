@@ -59,6 +59,8 @@
 #define ZELL_MODE_DESK 6
 #define ZELL_MODE_LAUNCHER 7
 #define ZELL_MODE_SERVICE 8
+/* Talking to Byte: his menu, the ask box, the log menus. */
+#define ZELL_MODE_BYTE 9
 typedef struct { const char *name, *role; float x,y; int art; } zell_station;
 typedef struct { int art, offset_x, offset_y; } zell_actor_pose;
 /* actor -1 is Kilix; 0..5 are cave staff, 6/7 Git Wizard/Pilot. */

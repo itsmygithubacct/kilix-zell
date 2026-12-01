@@ -668,7 +668,7 @@ static void desktop_chrome(const zell_scene *s,sr_canvas *c,int cx,int cy){
  snprintf(status,sizeof status,"%02d:%02d  %d fps",local.tm_hour,local.tm_min,s->frame_rate);
  int sw=sr_text_width_in(SR_FONT_FIXED_8X16,status,1);sr_text(c,(float)(c->w-sw-12),7,status,0xa6d9ccu,1,1);
  sr_fill_rect(c,0,(float)(c->h-ZELL_ROOM_STATUS_STRIP),(float)c->w,ZELL_ROOM_STATUS_STRIP,0x0c1921u,.97f);
- const char *hint=s->mode==ZELL_MODE_WALK&&s->running?"Running | Release Shift to walk":s->mode==ZELL_MODE_SERVICE?"Station window | Esc back":near>=0?"Enter interact | Tab stations":c->w<500?"WASD | Shift run | Tab":"WASD walk | Hold Shift run | Tab stations";
+ const char *hint=s->mode==ZELL_MODE_WALK&&s->running?"Running | Release Shift to walk":s->mode==ZELL_MODE_SERVICE?"Station window | Esc back":s->mode==ZELL_MODE_BYTE?"Talking to Byte | Esc back":zell_byte_in_reach(s)?"Enter talk to Byte | Tab stations":near>=0?"Enter interact | Tab stations":c->w<500?"WASD | Shift run | Tab":"WASD walk | Hold Shift run | Tab stations";
  if(s->room==1&&s->mode==ZELL_MODE_WALK){
   if(s->command_focus)hint="F6 next shell | Alt+Esc walk";
   else if(near<0)hint="Click a shell or F6 | WASD walk | Tab stations";
@@ -884,6 +884,68 @@ static void desktop_dialogue(const zell_scene *s,sr_canvas *c) {
   }
  }
  desktop_text(c,left,c->h-54,"Enter ask | Esc back",0x89aaa9u,width);
+}
+
+/* Byte's talk panel: the wizard's ask box, then his reply below it. */
+static void byte_talk_layout(int w,int h,int *y,int *rows,int *span){
+ int line=sr_font_height(SR_FONT_FIXED_8X16)+2;
+ *y=44+60;*span=w-40;if(*span<8)*span=8;
+ *rows=line>0?(h-58-*y)/line:1;if(*rows<1)*rows=1;
+}
+int zell_byte_scroll_limit(const zell_scene *s){
+ int y,rows,span;byte_talk_layout(s->width,s->height,&y,&rows,&span);
+ int total=wrap_count(s->byte.reply,span);
+ return total>rows?total-rows:0;
+}
+static void desktop_byte_talk(const zell_scene *s,sr_canvas *c){
+ const zell_byte *b=&s->byte;
+ int left=20,top=44,width=c->w-40;
+ sr_fill_rect(c,8,36,(float)(c->w-16),(float)(c->h-72),0x10232cu,.98f);
+ desktop_text(c,left,top,"BYTE / TALK",0xf0d69bu,width);
+ int len=(int)strlen(b->ask),visible=(width-16)/8;if(visible<1)visible=1;
+ int offset=len>visible?len-visible:0;
+ input_field(c,left,top+24,width,b->ask+offset,len-offset);
+ int y,rows,span;byte_talk_layout(c->w,c->h,&y,&rows,&span);
+ if(b->ask_pending)desktop_text(c,left,y,"Byte is thinking...",0x9edecbu,width);
+ else if(b->reply[0]){
+  int limit=zell_byte_scroll_limit(s),skip=b->scroll>limit?limit:b->scroll;
+  draw_wrapped(c,left,y,span,b->reply,0xe3efe8u,skip,rows);
+ }else desktop_text(c,left,y,"Ask Byte about this computer, or about your logs.",0x89aaa9u,width);
+ desktop_text(c,left,c->h-54,width<400?"Enter ask | Esc back":"Enter ask | Up/Down scroll | Esc back",0x89aaa9u,width);
+}
+/* Byte's menus, drawn like a station's action panel. */
+static void desktop_byte_panel(const zell_scene *s,sr_canvas *c){
+ const zell_byte *b=&s->byte;
+ if(b->talk==ZELL_BYTE_TALK_ASK){desktop_byte_talk(s,c);return;}
+ static const char *const menu[ZELL_BYTE_MENU_ITEMS]={"Talk","Summarize a log","Never mind"};
+ const char *title="BYTE / COMPUTER GEEK",*line="Need something? I know this machine inside out.";
+ int count=ZELL_BYTE_MENU_ITEMS;
+ if(b->talk==ZELL_BYTE_TALK_LISTING){title="BYTE / SUMMARIZE A LOG";line="Byte is checking the logs...";count=0;}
+ else if(b->talk==ZELL_BYTE_TALK_SOURCES){title="BYTE / SUMMARIZE A LOG";line="Which log should I read?";count=b->logs.sources;}
+ else if(b->talk==ZELL_BYTE_TALK_MODELS){title="BYTE / CHOOSE A MODEL";line="Which model should write the summary?";count=b->logs.models;}
+ /* What he just said stays readable over the dimmed cave. */
+ if(b->speech[0]&&b->talk!=ZELL_BYTE_TALK_LISTING)line=b->speech;
+ int width=c->w-48;if(width>640)width=640;int x=(c->w-width)/2;
+ int rows=(c->h-150)/26;if(rows<1)rows=1;if(rows>count)rows=count;
+ int first=b->menu_index>=rows?b->menu_index-rows+1:0;
+ int height=88+(rows?rows:1)*26;int y=(c->h-height)/2;
+ sr_fill_rect(c,0,30,(float)c->w,(float)(c->h-60),0x061017u,.68f);
+ sr_fill_rect(c,(float)x,(float)y,(float)width,(float)height,0x10232cu,.98f);
+ sr_stroke_rect(c,(float)x,(float)y,(float)width,(float)height,1,0x5b9989u,1);
+ desktop_text(c,x+18,y+14,title,0xf0d69bu,width-36);
+ desktop_text(c,x+18,y+36,line,0x89aaa9u,width-36);
+ if(!count)desktop_label(c,c->w/2,y+66,"Working...",0xb9f8dbu);
+ for(int r=0;r<rows;r++){
+  int i=r+first,yy=y+56+r*26;bool selected=i==b->menu_index;
+  const char *label=menu[i<ZELL_BYTE_MENU_ITEMS?i:0];bool usable=true;char text[ZELL_BYTE_ID_MAX+16];
+  if(b->talk==ZELL_BYTE_TALK_SOURCES){
+   usable=b->logs.source[i].available;
+   snprintf(text,sizeof text,"%s%s",b->logs.source[i].title,usable?"":" (unavailable)");label=text;
+  }else if(b->talk==ZELL_BYTE_TALK_MODELS)label=b->logs.model[i].title;
+  if(selected&&usable)sr_fill_rect(c,(float)(x+10),(float)(yy-4),(float)(width-20),27,0x254b50u,1);
+  desktop_text(c,x+20,yy,label,!usable?0x5d6f72u:selected?0xe8ffe9u:0xb5c9cdu,width-40);
+ }
+ desktop_text(c,x+18,y+height-25,width<400?"Enter choose | Esc back":"Up/Down choose  Enter choose  Esc back",0x89aaa9u,width-36);
 }
 
 /* Window buttons: 0 minimize (bar at the foot), 1 maximize (one frame),

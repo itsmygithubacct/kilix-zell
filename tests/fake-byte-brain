@@ -1,9 +1,14 @@
 #!/bin/sh
-# A stand-in for kilix-npc-llm ambient: read one world line, answer one act.
-IFS= read -r world || exit 1
-case $world in
-  *'"type":"world"'*) printf 'status\tthinking\n'; printf 'act\tdj\tThe DJ has a new playlist.\n' ;;
-  *) printf 'error\tbad world\n' ;;
-esac
-# Stay alive until stdin closes, like the real brain.
-while IFS= read -r line; do :; done
+# A stand-in for kilix-npc-llm ambient: each world line gets one act line,
+# each ask line one say line, or an offer when the player mentions logs.
+while IFS= read -r line; do
+  case $line in
+    *'"type":"world"'*) printf 'status\tthinking\n'; printf 'act\tdj\tThe DJ has a new playlist.\n' ;;
+    *'"type":"ask"'*)
+      case $line in
+        *log*) printf 'offer\tlogs\tWant a summary?\n' ;;
+        *) printf 'say\tfake reply\n' ;;
+      esac ;;
+    *) printf 'error\tbad world\n' ;;
+  esac
+done
