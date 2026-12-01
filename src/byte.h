@@ -65,7 +65,7 @@ extern const zell_npc_def zell_byte_def, zell_d3_def;
 #define ZELL_D3_PLACES 9
 extern const zell_byte_place zell_d3_places[ZELL_D3_PLACES];
 /* The d3 models he can bring to Pong, quickest first; 2b is the default. */
-#define ZELL_D3_MODELS 4
+#define ZELL_D3_MODELS 8  /* d3's sizes, then the other model players */
 extern const char *const zell_d3_models[ZELL_D3_MODELS];
 extern const char *const zell_d3_model_titles[ZELL_D3_MODELS];
 #define ZELL_D3_HYPE "Let's gooo! Pong's up in a new tab - you're left, I'm right. No mercy!"

@@ -47,10 +47,14 @@ const zell_byte_place zell_d3_places[ZELL_D3_PLACES]={
  {"bookshelf",-1,440.f,470.f},
  {"middle",-1,768.f,620.f}
 };
-const char *const zell_d3_models[ZELL_D3_MODELS]={"d3:2b","d3:4b","d3:9b","d3:27b"};
+/* d3's own sizes first, then the other local models Kilix Pong can play
+ * (its controllers needle2, needle3, lfm2 and qwen). */
+const char *const zell_d3_models[ZELL_D3_MODELS]={"d3:2b","d3:4b","d3:9b","d3:27b","needle2","needle3","lfm2","qwen"};
 const char *const zell_d3_model_titles[ZELL_D3_MODELS]={
  "d3:2b (quick, recommended)","d3:4b (often answers late here)",
- "d3:9b (mostly answers late here)","d3:27b (very slow here)"};
+ "d3:9b (mostly answers late here)","d3:27b (very slow here)",
+ "Needle 2 (tiny and fast: the toughest)","Needle 3 (Kilix commands tune)",
+ "LFM2 (slow on the CPU)","Qwen 3.5 0.8B on llama.cpp (slow on the CPU)"};
 const zell_npc_def zell_byte_def={
  "Byte","BYTE / COMPUTER GEEK","Need something? I know this machine inside out.",
  "Ask Byte about this computer, or about your logs.",

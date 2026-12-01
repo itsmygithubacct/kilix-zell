@@ -410,7 +410,9 @@ class D3Pong(unittest.TestCase):
             self.assertEqual(d.d3_pong('d3:2b'),d.PONG_NEEDS_BUILD)
         tab.assert_not_called()
         self.assertEqual(d.d3_pong('d3:70b'),1)
-        self.assertEqual([m for m,_ in d.PONG_MODELS],['d3:2b','d3:4b','d3:9b','d3:27b'])
+        self.assertEqual([m for m,_ in d.PONG_MODELS],['d3:2b','d3:4b','d3:9b','d3:27b','needle2','needle3','lfm2','qwen'])
+        self.assertEqual(d.pong_argv('/p/kilix-pong','qwen','/s/r.json'),
+                         ['/p/kilix-pong','--left','human','--right','qwen','--result-file','/s/r.json'])
         self.assertIn('recommended',d.PONG_MODELS[0][1]);self.assertIn('slow',d.PONG_MODELS[3][1])
     def result(self,value):
         path=self.base/'pong-result-42.json';self.base.mkdir(exist_ok=True)

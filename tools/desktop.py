@@ -568,7 +568,10 @@ def puzzllm():
 # d3 (src/byte.c's second NPC) plays the right paddle. Only 2b keeps up on a
 # small GPU; the larger models answer after the ball has gone.
 PONG_MODELS=(('d3:2b','d3:2b (quick, recommended)'),('d3:4b','d3:4b (often answers late here)'),
-             ('d3:9b','d3:9b (mostly answers late here)'),('d3:27b','d3:27b (very slow here)'))
+             ('d3:9b','d3:9b (mostly answers late here)'),('d3:27b','d3:27b (very slow here)'),
+             # Kilix Pong's other model players, each its own controller.
+             ('needle2','Needle 2 (tiny and fast: the toughest)'),('needle3','Needle 3 (Kilix commands tune)'),
+             ('lfm2','LFM2 (slow on the CPU)'),('qwen','Qwen 3.5 0.8B on llama.cpp (slow on the CPU)'))
 PONG_NEEDS_BUILD=3
 
 
@@ -590,7 +593,9 @@ def pong_binary(environ=None,run=None):
 
 
 def pong_argv(binary,model,result):
-    return [binary,'--left','human','--right','d3','--d3-model',model,'--result-file',str(result)]
+    """d3's sizes play as the d3 controller; the others are controllers."""
+    right=['d3','--d3-model',model] if model.startswith('d3:') else [model]
+    return [binary,'--left','human','--right',*right,'--result-file',str(result)]
 
 
 def d3_pong(model):

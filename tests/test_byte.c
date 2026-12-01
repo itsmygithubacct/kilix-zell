@@ -618,7 +618,7 @@ static void test_d3_menu(void){
  CHECK(d->talk==ZELL_BYTE_TALK_PONG&&d->menu_index==0);
  CHECK(strstr(zell_d3_model_titles[0],"d3:2b")&&strstr(zell_d3_model_titles[0],"recommended"));
  CHECK(strstr(zell_d3_model_titles[3],"d3:27b")&&strstr(zell_d3_model_titles[3],"slow"));
- press(1,false,false,NULL);press(1,false,false,NULL);press(1,false,false,NULL);press(1,false,false,NULL);
+ for(int i=0;i<ZELL_D3_MODELS;i++)press(1,false,false,NULL);
  CHECK(d->menu_index==0);
  press(0,false,true,NULL);CHECK(d->talk==ZELL_BYTE_TALK_MENU&&d->menu_index==1);
  press(0,true,false,NULL);press(1,false,false,NULL);press(0,true,false,NULL);
@@ -650,7 +650,8 @@ static void test_d3_pong(void){
  CHECK(zell_d3_pong_argv(0,buf,sizeof buf,argv,8)==3);
  CHECK(!strcmp(argv[0],"/x/helper")&&!strcmp(argv[1],"--d3-pong")&&!strcmp(argv[2],"d3:2b")&&!argv[3]);
  CHECK(zell_d3_pong_argv(3,buf,sizeof buf,argv,8)==3&&!strcmp(argv[2],"d3:27b"));
- CHECK(zell_d3_pong_argv(4,buf,sizeof buf,argv,8)==-1&&zell_d3_pong_argv(-1,buf,sizeof buf,argv,8)==-1);
+ CHECK(zell_d3_pong_argv(8,buf,sizeof buf,argv,8)==-1&&zell_d3_pong_argv(-1,buf,sizeof buf,argv,8)==-1);
+ CHECK(zell_d3_pong_argv(7,buf,sizeof buf,argv,8)==3&&!strcmp(argv[2],"qwen")&&strstr(zell_d3_model_titles[7],"llama.cpp"));
  unsetenv("ZELL_D3_PONG_HELPER");
  if(zell_d3_pong_argv(0,buf,sizeof buf,argv,8)==4)
   CHECK(!strcmp(argv[0],"python3")&&strstr(argv[1],"desktop.py")&&!strcmp(argv[2],"--d3-pong"));

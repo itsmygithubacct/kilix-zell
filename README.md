@@ -219,7 +219,7 @@ Walk up to him and press Enter: **Talk** works like Byte's, **Play Pong
 against me** opens a model menu, and **Never mind** closes it. Asking him for
 a match (`offer<TAB>games<TAB>...`) opens the same menu. The models are
 d3:2b (quick, recommended), d3:4b and d3:9b (they mostly answer late on a
-small GPU) and d3:27b (very slow here). Zell then opens Kilix Pong in a Kilix
+small GPU) and d3:27b (very slow here), then Kilix Pong's other model players: Needle 2 (tiny and fast: the toughest), Needle 3, LFM2 and Qwen 3.5 0.8B on llama.cpp (both slow on the CPU). Zell then opens Kilix Pong in a Kilix
 tab as `kilix-pong --left human --right d3 --d3-model M --result-file
 <state>/pong-result-<n>.json`; you play the left paddle. When the game exits,
 the tab records the match from d3's side with `kilix-npc-llm scores record

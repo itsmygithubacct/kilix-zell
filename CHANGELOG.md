@@ -4,6 +4,8 @@
 
 These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 
+- d3's Pong menu also offers Kilix Pong's other model players: Needle 2,
+  Needle 3, LFM2 and Qwen 3.5 0.8B on llama.cpp.
 - The Librarian opens documents in kilix-pdf, where you stopped: Continue
   reading, Recently read, browse labels with type and page, and a per-document
   menu. Other formats are converted to a cached PDF first. `KILIX_PDF_VIEWER`
