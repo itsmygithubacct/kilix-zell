@@ -614,9 +614,10 @@ int zell_desktop_tick(zell_scene *s,const zell_controls *c){
     /* L1 calls zell_desktop_blocked. Slide one axis when the other is free. */
     {
      float try_x=s->x,try_y=s->y;
-     if(zell_desktop_blocked(s,try_x,oldy))s->x=oldx;
-     if(zell_desktop_blocked(s,s->x,try_y))s->y=oldy;
-     if(zell_desktop_blocked(s,s->x,s->y)){s->x=oldx;s->y=oldy;}
+     /* Byte is solid too: Kilix walks around him, never through. */
+     if(zell_desktop_blocked(s,try_x,oldy)||zell_byte_blocks_kilix(s,oldx,oldy,try_x,oldy))s->x=oldx;
+     if(zell_desktop_blocked(s,s->x,try_y)||zell_byte_blocks_kilix(s,oldx,oldy,s->x,try_y))s->y=oldy;
+     if(zell_desktop_blocked(s,s->x,s->y)||zell_byte_blocks_kilix(s,oldx,oldy,s->x,s->y)){s->x=oldx;s->y=oldy;}
     }
     for(int i=0;i<ZELL_STATIONS;i++){
      if(!zell_desktop_station_visible(s,i)||i==28||i==ZELL_WORKSHOP_COMPUTER||i==ZELL_PUZZLLM_HATCH||i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER)continue;

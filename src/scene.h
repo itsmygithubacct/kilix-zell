@@ -2,6 +2,7 @@
 #define ZELL_SCENE_H
 
 #include "history.h"
+#include "byte.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -213,6 +214,8 @@ typedef struct zell_scene {
     bool theater_install_watching;
     bool theater_install_finished;
     int theater_install_code;
+    /* Byte, the cave's wandering NPC. Inactive until zell_byte_update. */
+    zell_byte byte;
 } zell_scene;
 
 typedef struct zell_request {

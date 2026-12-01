@@ -45,6 +45,7 @@ LIB_OBJS := \
 APP_OBJS := \
 	$(BUILD)/main.o \
 	$(BUILD)/desktop.o $(COMMAND_OBJS) \
+	$(BUILD)/byte.o \
 	$(ART_OBJS) \
 	$(BUILD)/scene.o \
 	$(BUILD)/draw.o \
@@ -58,6 +59,7 @@ APP_OBJS := \
 TEST_OBJS := \
 	$(BUILD)/test_scene.o \
 	$(BUILD)/desktop.o $(COMMAND_OBJS) \
+	$(BUILD)/byte.o \
 	$(ART_OBJS) \
 	$(BUILD)/scene.o \
 	$(BUILD)/draw.o \
@@ -242,6 +244,7 @@ test-neuronte-ident:
 
 N_COMMON := \
 	$(BUILD)/desktop.o $(COMMAND_OBJS) \
+	$(BUILD)/byte.o \
 	$(ART_OBJS) \
 	$(BUILD)/scene.o \
 	$(BUILD)/draw_neuronte.o \
@@ -254,6 +257,7 @@ N_COMMON := \
 
 SNAP_COMMON := \
 	$(BUILD)/desktop.o $(COMMAND_OBJS) \
+	$(BUILD)/byte.o \
 	$(ART_OBJS) \
 	$(BUILD)/scene.o \
 	$(BUILD)/router.o \
@@ -273,6 +277,7 @@ N_LIB_OBJS := \
 
 SNAP_NEURONTE := \
 	$(BUILD)/desktop.o $(COMMAND_OBJS) \
+	$(BUILD)/byte.o \
 	$(ART_OBJS) \
 	$(BUILD)/scene.o \
 	$(BUILD)/router.o \
@@ -362,6 +367,21 @@ $(BUILD)/command_term.o: $(ROOT)/src/command_term.c | $(BUILD)
 
 $(BUILD)/desktop.o: $(ROOT)/src/desktop.c $(ROOT)/src/desktop.h $(ROOT)/src/desktop_collide.inc $(ROOT)/src/desktop_command.inc $(ROOT)/src/desktop_theater.inc | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/byte.o: $(ROOT)/src/byte.c $(ROOT)/src/byte.h $(ROOT)/src/scene.h $(ROOT)/src/desktop.h $(ROOT)/src/desktop_assets.h | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+# Byte: place points, walking, the brain line protocol and its fallback.
+$(BUILD)/test_byte.o: $(ROOT)/tests/test_byte.c $(ROOT)/src/byte.h $(ROOT)/src/scene.h | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/test-byte: $(BUILD)/test_byte.o $(filter-out $(BUILD)/main.o,$(APP_OBJS)) $(LIB_OBJS)
+	$(CC) $(CFLAGS) $^ $(LDLIBS) -o $@
+
+.PHONY: test-byte
+test: test-byte
+test-byte: $(BUILD)/test-byte
+	$(BUILD)/test-byte $(ROOT)/tests/fake-byte-brain
 
 $(BUILD)/art_%.o: $(ROOT)/src/desktop_art/%.c | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@

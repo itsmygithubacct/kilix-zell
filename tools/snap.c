@@ -189,6 +189,12 @@ int main(int argc, char **argv)
         scene.room=3;scene.x=ZELL_WORLD_W*.52f;scene.y=ZELL_WORLD_H*.52f;failed+=shot(&scene,&canvas,argv[1],"vault");
         scene.room=4;scene.x=ZELL_WORLD_W*.48f;scene.y=ZELL_WORLD_H*.58f;failed+=shot(&scene,&canvas,argv[1],"workshop");
         scene.room=0;scene.x=ZELL_WORLD_W*.50f;scene.y=ZELL_WORLD_H*.52f;failed+=shot(&scene,&canvas,argv[1],"cave-hatches");
+        /* Byte beside the archivist, talking, with Kilix in front of him. */
+        zell_byte_reset(&scene.byte,0);
+        zell_byte_say(&scene.byte,"Did you know the wall clock syncs over NTP? I checked twice.",0);
+        scene.x=zell_byte_places[1].x-40.f;scene.y=zell_byte_places[1].y+30.f;
+        failed+=shot(&scene,&canvas,argv[1],"byte");
+        scene.byte.active=false;scene.byte.speech[0]=0;
         scene.room=5;scene.x=ZELL_WORLD_W*.50f;scene.y=ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y;failed+=shot(&scene,&canvas,argv[1],"game");
         scene.room=6;scene.x=ZELL_WORLD_W*.50f;scene.y=ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y;failed+=shot(&scene,&canvas,argv[1],"theater");
         scene.room=7;scene.x=ZELL_WORLD_W*.50f;scene.y=ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y;failed+=shot(&scene,&canvas,argv[1],"meditation");

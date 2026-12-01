@@ -167,6 +167,17 @@ the state directory, one absolute path per line (or set
 `KILIX_ZELL_ARCHIVE_ONLY`, colon-separated). Zell then refuses to start coding
 sessions or copy, move and back up active files there. Nothing is reserved by default.
 
+## Byte
+
+Byte is a computer geek who wanders the cave in Zell Neuronte. He walks between the cave staff and objects (the wall map, the noticeboard, the wall clock, the two Kilix desks) at a slower pace than Kilix, and sometimes says something in a speech bubble above his head. He is solid: Kilix walks around him, not through him, and Byte waits when Kilix stands in his path.
+
+His choices come from a brain process, `kilix-npc-llm ambient <app dir>/byte.json`, started once when the desktop opens. `ambient` uses a d3 decision model to pick where he goes and whether he speaks, and Qwen 3.5 0.8B to write the line. Zell sends it a `world` line on stdin when Byte is idle and reads `act<TAB>place<TAB>speech` lines back without ever blocking a frame. If the brain is missing, fails or exits, Byte keeps wandering on a 10–20 s timer and says nothing.
+
+- `ZELL_BYTE=off` removes Byte.
+- `ZELL_BYTE_BRAIN="program arg ..."` replaces the brain command (split on spaces).
+- `make install` puts the default character document, `src/byte.json`, beside `zell-neuronte` in the install directory (`$GPU_TERMINAL_HOME/kilix/data/desktop-apps/kilix-zell/byte.json` by default). A source checkout uses `src/byte.json`.
+- `make test-byte` checks his places, walking, that Kilix cannot pass through him, the line protocol, the timer fallback and a fake brain (`tests/fake-byte-brain`).
+
 ## Tests and artwork
 
 Sibling libraries: `kitty-framebuffer`, `kitty-input`, `soft-raster`, and

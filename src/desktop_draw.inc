@@ -405,14 +405,11 @@ static void desktop_weather(const zell_scene *s,sr_canvas *c,int cx,int cy){
  else snprintf(label,sizeof label,"%s",s->weather_condition);
  desktop_label(c,x,y+6,label,0xffe7a6u);
 }
-static void desktop_cave(const zell_scene *s,sr_canvas *c,int cx,int cy,bool front){
- int near=zell_desktop_near(s);int height=112;
- for(int i=0;i<ZELL_STATIONS&&s->room==0;i++){
-  if(!zell_desktop_station_visible(s,i)||zell_desktop_station_in_front(s,i)!=front)continue;
+static void desktop_cave_station(const zell_scene *s,sr_canvas *c,int cx,int cy,int i,int near,int height){
   const zell_station *p=&zell_stations[i];int x=(int)(p->x*(float)ZELL_WORLD_W)-cx,y=(int)(p->y*(float)ZELL_WORLD_H)-cy;
   const zell_cave_hatch *hatch=zell_station_hatch(i);
-  if(hatch){desktop_hatch(c,hatch,x,y,i==near);continue;}
-  if(i>=ZELL_WORKSHOP_COMPUTER)continue;
+  if(hatch){desktop_hatch(c,hatch,x,y,i==near);return;}
+  if(i>=ZELL_WORKSHOP_COMPUTER)return;
   int h=(i<6||(i>=32&&i<42))?height:height*3/4;
   if(i==12){x+=ZELL_SWITCH_WALL_DX;y+=ZELL_SWITCH_WALL_DY;}
   /* A floor glow under a wall fitting would hang in the air; its label marks it. */
@@ -426,7 +423,76 @@ static void desktop_cave(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
   if(i==12){desktop_art_mirrored(c,ZELL_ART_SWITCH,x,y+22,62);if(i!=near)desktop_label(c,x,y+28,"N-SHELL",0x91e9d8u);}
   if(i==6||i==7)desktop_label(c,x,y+8,i==6?"TUI":"SHELL",0x91e9d8u);
   if(i==near)desktop_label(c,x,y+(i==12?28:8),p->name,0xb9f8dbu);
+}
+/* Byte stands on the floor like the staff. Shadow, then his frame. */
+static bool desktop_byte_shown(const zell_scene *s){return s->room==0&&s->byte.active;}
+static void desktop_byte(const zell_scene *s,sr_canvas *c,int cx,int cy){
+ int x=(int)s->byte.x-cx,y=(int)s->byte.y-cy;
+ sr_fill_ellipse(c,(float)x,(float)y,20,6,0x071719u,.45f);
+ desktop_art(c,zell_byte_art(&s->byte,s->flame_tick),x,y,112);
+}
+/* One pass of the cave. Standing staff are ordered against Byte by their
+ * feet; floor and wall fittings always go under him. Byte himself is in the
+ * front pass when his feet are nearer the viewer than Kilix's. */
+static void desktop_cave(const zell_scene *s,sr_canvas *c,int cx,int cy,bool front){
+ int near=zell_desktop_near(s);int height=112;
+ if(s->room!=0)return;
+ bool byte_here=desktop_byte_shown(s)&&(s->byte.y>s->y)==front;
+ float by=s->byte.y;
+ for(int i=0;i<ZELL_STATIONS;i++){
+  if(!zell_desktop_station_visible(s,i)||zell_desktop_station_in_front(s,i)!=front)continue;
+  bool stands=i<6||(i>=32&&i<=41);
+  if(byte_here&&stands&&zell_stations[i].y*(float)ZELL_WORLD_H>by)continue;
+  desktop_cave_station(s,c,cx,cy,i,near,height);
  }
+ if(!byte_here)return;
+ desktop_byte(s,c,cx,cy);
+ for(int i=0;i<ZELL_STATIONS;i++){
+  if(!zell_desktop_station_visible(s,i)||zell_desktop_station_in_front(s,i)!=front)continue;
+  bool stands=i<6||(i>=32&&i<=41);
+  if(stands&&zell_stations[i].y*(float)ZELL_WORLD_H>by)desktop_cave_station(s,c,cx,cy,i,near,height);
+ }
+}
+/* Byte's speech bubble, wrapped, above his head. It stays inside the part
+ * of the world the camera shows between the HUD and the status strip, and
+ * flips under his feet when there is no room above. */
+static void desktop_byte_bubble(const zell_scene *s,sr_canvas *c,int cx,int cy){
+ if(!desktop_byte_shown(s)||!s->byte.speech[0])return;
+ float vx0,vy0,vx1,vy1;
+ zell_screen_to_world(s,0.f,(float)ZELL_ROOM_HUD_BOTTOM,&vx0,&vy0);
+ zell_screen_to_world(s,(float)s->width,(float)(s->height-ZELL_ROOM_STATUS_STRIP),&vx1,&vy1);
+ vx0-=(float)cx;vx1-=(float)cx;vy0-=(float)cy;vy1-=(float)cy;
+ if(vx0<0)vx0=0;
+ if(vy0<0)vy0=0;
+ if(vx1>(float)c->w)vx1=(float)c->w;
+ if(vy1>(float)c->h)vy1=(float)c->h;
+ int span=208;
+ if(vx1-vx0-24<(float)span)span=(int)(vx1-vx0)-24;
+ if(span<48)return;
+ char lines[8][96];int rows=0,widest=0;
+ const char *cursor=s->byte.speech;
+ while(rows<8&&pull_line(&cursor,span,lines[rows],(int)sizeof lines[rows])>=0){
+  int w=sr_text_width_in(SR_FONT_FIXED_8X16,lines[rows],1);
+  if(w>widest)widest=w;
+  rows++;
+ }
+ if(!rows)return;
+ if(cursor&&*cursor&&rows==8){size_t n=strlen(lines[7]);if(n>3)memcpy(lines[7]+n-3,"...",3);}
+ int line_h=sr_font_height(SR_FONT_FIXED_8X16)+2;
+ int bw=widest+16,bh=rows*line_h+10;
+ int hx=(int)s->byte.x-cx,foot=(int)s->byte.y-cy,head=foot-112;
+ int bx=hx-bw/2,by=head-12-bh;bool below=false;
+ if((float)by<vy0){by=foot+12;below=true;}
+ if((float)(by+bh)>vy1)by=(int)vy1-bh;
+ if((float)by<vy0)by=(int)vy0;
+ if((float)bx<vx0+4)bx=(int)vx0+4;
+ if((float)(bx+bw)>vx1-4)bx=(int)vx1-4-bw;
+ int tail=hx<bx+12?bx+12:hx>bx+bw-12?bx+bw-12:hx;
+ sr_fill_rect(c,(float)bx,(float)by,(float)bw,(float)bh,0xf6f1e3u,.96f);
+ sr_stroke_rect(c,(float)bx,(float)by,(float)bw,(float)bh,2,0x1d2a30u,1);
+ if(below)sr_fill_rect(c,(float)(tail-4),(float)(by-6),8,6,0xf6f1e3u,.96f);
+ else sr_fill_rect(c,(float)(tail-4),(float)(by+bh),8,6,0xf6f1e3u,.96f);
+ for(int r=0;r<rows;r++)sr_text(c,(float)(bx+8),(float)(by+5+r*line_h),lines[r],0x1d2a30u,1,1);
 }
 static int desktop_view_identity(const zell_scene *s){
  float x,y;
@@ -565,6 +631,7 @@ static void desktop_world_layer(const zell_scene *s,sr_canvas *c,int cx,int cy){
  else if(by_depth&&s->seat_ticks==0)desktop_front_over(s,c,front,cx,cy);
  if(s->room==7&&!desk_under)desktop_bonsai_computer(c,cx,cy);
  if(s->room)desktop_room(s,c,cx,cy,true);else desktop_cave(s,c,cx,cy,true);
+ desktop_byte_bubble(s,c,cx,cy);
  if(s->debug_blocks[0].enabled){
   int blocks=zell_desktop_block_count(s);
   for(int i=0;i<blocks;i++){

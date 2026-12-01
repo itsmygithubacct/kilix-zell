@@ -55,6 +55,11 @@ static const zell_art_source *const sources[] = {
     zell_art_room_hatches + 4, zell_art_room_hatches + 5, zell_art_room_hatches + 6, zell_art_room_hatches + 7,
     zell_art_cave_hatches_open + 0, zell_art_cave_hatches_open + 1, zell_art_cave_hatches_open + 2, zell_art_cave_hatches_open + 3,
     zell_art_bonsai_computer + 0,
+    zell_art_geek + 0, zell_art_geek + 1, zell_art_geek + 2, zell_art_geek + 3,
+    zell_art_geek + 4, zell_art_geek + 5, zell_art_geek + 6, zell_art_geek + 7,
+    zell_art_geek + 8, zell_art_geek + 9, zell_art_geek + 10, zell_art_geek + 11,
+    zell_art_geek + 12, zell_art_geek + 13, zell_art_geek + 14, zell_art_geek + 15,
+    zell_art_geek + 16, zell_art_geek + 17, zell_art_geek + 18, zell_art_geek + 19,
 };
 _Static_assert(sizeof sources / sizeof *sources == ZELL_ART_COUNT,
                "the art sheets and desktop_assets.h disagree");

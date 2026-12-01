@@ -56,6 +56,9 @@ SHEETS = (
     # The Meditation room's Bonsai Image computer: the cave's TUI desk drawn
     # at the downstairs furniture's scale, with a bonsai on its screen.
     ('bonsai_computer', [230]),
+    # Byte, the cave's wandering NPC. Cut like the civic staff: rows walk
+    # down, left, right, up, then idle/talk; each row shares one bound.
+    ('geek', [112] * 20),
 )
 
 # Width in world pixels. Each Vault or Workshop entry gives the limits of its
@@ -223,17 +226,8 @@ def load_images():
         for col in range(4):
             images.append(cutout(sheet.crop((col*sheet.width//4, row*sheet.height//2,
                                             (col+1)*sheet.width//4, (row+1)*sheet.height//2))))
-    for name in ('civic-staff-clean.png','craft-staff.png'):
-        sheet=Image.open(ROOM_ASSETS/name).convert('RGBA')
-        for row in range(5):
-            cells=[sheet.crop((col*sheet.width//4,row*sheet.height//5,(col+1)*sheet.width//4,(row+1)*sheet.height//5)) for col in range(4)]
-            boxes=[]
-            for cell in cells:
-                cell.putalpha(cell.getchannel('A').point(lambda a:0 if a<=3 else a))
-                boxes.append(cell.getchannel('A').point(lambda a:255 if a>32 else 0).getbbox())
-            if any(b is None for b in boxes):raise ValueError('Missing OS staff frame')
-            bounds=(min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes))
-            images.extend(cell.crop(bounds) for cell in cells)
+    images.extend(staff_rows('civic-staff-clean.png'))
+    images.extend(staff_rows('craft-staff.png'))
     images.extend(Image.open(ROOM_ASSETS/name).convert('RGBA') for name in ('vault.png','workshop.png'))
     sheet=Image.open(ROOM_ASSETS/'extra-room-props.png').convert('RGBA')
     for row in range(2):
@@ -252,6 +246,23 @@ def load_images():
     desks = Image.open(ASSETS / 'workstations.png').convert('RGBA')
     images.append(cutout(bonsai_screen(desks.crop(
         (2 * desks.width // 4, 0, 3 * desks.width // 4, desks.height // 2)))))
+    images.extend(staff_rows('geek.png'))
+    return images
+
+
+def staff_rows(name):
+    """A 5x4 staff sheet. Each row's frames share one crop, so feet stay put."""
+    images=[]
+    sheet=Image.open(ROOM_ASSETS/name).convert('RGBA')
+    for row in range(5):
+        cells=[sheet.crop((col*sheet.width//4,row*sheet.height//5,(col+1)*sheet.width//4,(row+1)*sheet.height//5)) for col in range(4)]
+        boxes=[]
+        for cell in cells:
+            cell.putalpha(cell.getchannel('A').point(lambda a:0 if a<=3 else a))
+            boxes.append(cell.getchannel('A').point(lambda a:255 if a>32 else 0).getbbox())
+        if any(b is None for b in boxes):raise ValueError('Missing OS staff frame')
+        bounds=(min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes))
+        images.extend(cell.crop(bounds) for cell in cells)
     return images
 
 

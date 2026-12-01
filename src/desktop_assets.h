@@ -25,7 +25,11 @@ enum {
  ZELL_ART_GAME_HATCH_OPEN, ZELL_ART_THEATER_HATCH_OPEN, ZELL_ART_MEDITATION_HATCH_OPEN, ZELL_ART_LIBRARY_HATCH_OPEN,
  ZELL_ART_COMMAND_HATCH_OPEN, ZELL_ART_VAULT_HATCH_OPEN, ZELL_ART_WORKSHOP_HATCH_OPEN, ZELL_ART_LAUNDRY_HATCH_OPEN,
  ZELL_ART_BONSAI_COMPUTER,
- ZELL_ART_COUNT
+ /* Byte: rows walk down, left, right, up, then idle (neutral, blink,
+  * glasses, talking). Four frames per row. */
+ ZELL_ART_GEEK,
+ ZELL_ART_GEEK_IDLE=ZELL_ART_GEEK+16,
+ ZELL_ART_COUNT=ZELL_ART_GEEK+20
 };
 /* Premultiplied ARGB, already filtered to the fixed world display size. */
 typedef struct { int width, height; uint32_t *pixels; } zell_art;
