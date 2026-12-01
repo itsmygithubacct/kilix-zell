@@ -354,9 +354,9 @@ class ArcadeSetup(unittest.TestCase):
         d.state_write('arcade-cabinets.json',['nope'])
         self.assertEqual(d.arcade_config(),d.ARCADE_DEFAULTS)
     def test_cabinets_launch_the_configured_game(self):
-        d.arcade_save({'left':('puzzllm','PuzzLLM'),'middle':('kilix-pong','Pong'),'right':('terminal-lander','Terminal Lander')})
+        d.arcade_save({'left':('puzzllm','PuzzLLM'),'middle':('chess-bash','Chess Bash'),'right':('terminal-lander','Terminal Lander')})
         with patch.object(d,'kilix_game',return_value=0) as game,patch.object(d,'puzzllm',return_value=0) as puzzle:
-            d.desktop(d.ARCADE_CABINETS['middle'],0);game.assert_called_with('kilix-pong','Pong')
+            d.desktop(d.ARCADE_CABINETS['middle'],0);game.assert_called_with('chess-bash','Chess Bash')
             d.desktop(d.ARCADE_CABINETS['right'],0);game.assert_called_with('terminal-lander','Terminal Lander')
             d.desktop(d.ARCADE_CABINETS['left'],0);puzzle.assert_called_once_with()
             d.desktop(57,0);self.assertEqual(puzzle.call_count,2)
@@ -372,4 +372,118 @@ class ArcadeSetup(unittest.TestCase):
         with patch.dict(d.ARCADE_LAUNCHERS,{'kilix-pong':hook}),patch.object(d,'kilix_game') as game:
             self.assertEqual(d.desktop(61,0),0)
         hook.assert_called_once_with('right','Pong');game.assert_not_called()
+
+class D3Pong(unittest.TestCase):
+    """d3's Kilix Pong: the binary, the tab, the result, the cabinet hook."""
+    def setUp(self):
+        temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
+        self.root=Path(temporary.name);self.base=self.root/'state'
+        base=patch.object(d,'BASE',self.base);base.start();self.addCleanup(base.stop)
+        printing=patch('builtins.print');printing.start();self.addCleanup(printing.stop)
+    def program(self,name,text='#!/bin/sh\n'):
+        path=self.root/'bin'/name;path.parent.mkdir(exist_ok=True)
+        path.write_text(text);path.chmod(0o755);return path
+    def test_binary_discovery(self):
+        pinned=self.program('kilix-pong')
+        self.assertIsNone(d.pong_binary({'PATH':str(self.root/'none')}))
+        built=self.program('pong-d3')
+        self.assertEqual(d.pong_binary({'ZELL_PONG':str(built),'PATH':str(pinned.parent)}),str(built))
+        self.assertIsNone(d.pong_binary({'ZELL_PONG':str(self.root/'missing'),'PATH':str(pinned.parent)}))
+        old=subprocess.CompletedProcess([],0,'usage: kilix-pong --left C --right C\n','')
+        new=subprocess.CompletedProcess([],0,'  --d3-model M --d3-url U\n','')
+        self.assertIsNone(d.pong_binary({'PATH':str(pinned.parent)},run=lambda *a,**k:old))
+        calls=[]
+        def run(argv,**options):calls.append(argv);return new
+        self.assertEqual(d.pong_binary({'PATH':str(pinned.parent)},run=run),str(pinned))
+        self.assertEqual(calls,[[str(pinned),'--help']])
+    def test_tab_argv(self):
+        self.assertEqual(d.pong_argv('/p/kilix-pong','d3:2b','/s/r.json'),
+                         ['/p/kilix-pong','--left','human','--right','d3','--d3-model','d3:2b','--result-file','/s/r.json'])
+        with patch.object(d,'pong_binary',return_value='/p/kilix-pong'),patch.object(d,'open_tab',return_value=0) as tab:
+            self.assertEqual(d.d3_pong('d3:4b'),0)
+        argv=tab.call_args.args[0]
+        self.assertEqual(tab.call_args.kwargs['title'],'Kilix Pong vs d3')
+        self.assertEqual(argv[:4],[sys.executable,str(Path(d.__file__).resolve()),'--d3-match','/p/kilix-pong'])
+        self.assertEqual(argv[4],'d3:4b')
+        self.assertRegex(argv[5],r'/state/pong-result-\d+\.json$')
+        with patch.object(d,'pong_binary',return_value=None),patch.object(d,'open_tab') as tab:
+            self.assertEqual(d.d3_pong('d3:2b'),d.PONG_NEEDS_BUILD)
+        tab.assert_not_called()
+        self.assertEqual(d.d3_pong('d3:70b'),1)
+        self.assertEqual([m for m,_ in d.PONG_MODELS],['d3:2b','d3:4b','d3:9b','d3:27b'])
+        self.assertIn('recommended',d.PONG_MODELS[0][1]);self.assertIn('slow',d.PONG_MODELS[3][1])
+    def result(self,value):
+        path=self.base/'pong-result-42.json';self.base.mkdir(exist_ok=True)
+        path.write_text(value if isinstance(value,str) else json.dumps(value));return path
+    def test_result_is_recorded_from_d3s_side(self):
+        npc=self.program('kilix-npc-llm')
+        path=self.result({'left':3,'right':11,'winner':'right','left_controller':'human','right_controller':'d3','d3_model':'d3:2b'})
+        done=subprocess.CompletedProcess([],0,'','')
+        with patch.dict(os.environ,{'ZELL_D3_BRAIN':f'{npc} ambient d3.json','ZELL_BYTE_LOGS':''}):
+            run=unittest.mock.Mock(return_value=done)
+            self.assertEqual(d.d3_record(path,'d3:4b',run=run),('win',11,3,'d3:2b'))
+        self.assertEqual(run.call_args.args[0],[str(npc),'scores','record','--character','d3','--game','pong',
+                                                '--result','win','--score','11-3','--model','d3:2b'])
+        self.assertEqual((self.base/'d3-last-match.txt').read_text(),'42\twin\t11-3\n')
+        self.assertFalse(path.exists())
+        path=self.result({'left':11,'right':7,'winner':'left','right_controller':'d3','d3_model':None})
+        run=unittest.mock.Mock(return_value=done)
+        self.assertEqual(d.d3_record(path,'d3:9b',run=run),('loss',7,11,None))
+        self.assertEqual(run.call_args.args[0][-6:],['--result','loss','--score','7-11','--model','d3:9b'])
+    def test_unfinished_or_bad_results(self):
+        run=unittest.mock.Mock()
+        path=self.result({'left':2,'right':1,'winner':None,'right_controller':'d3','d3_model':'d3:2b'})
+        self.assertEqual(d.d3_record(path,'d3:2b',run=run),('quit',1,2,'d3:2b'))
+        run.assert_not_called()
+        self.assertEqual((self.base/'d3-last-match.txt').read_text(),'42\tquit\t1-2\n')
+        for bad in ('not json',[],{'left':'3','right':1,'winner':'left','right_controller':'d3'},
+                    {'left':3,'right':1,'winner':'up','right_controller':'d3'},
+                    {'left':3,'right':1,'winner':'left','right_controller':'cpu'},
+                    {'left':True,'right':1,'winner':'left','right_controller':'d3'}):
+            self.assertIsNone(d.d3_record(self.result(bad),'d3:2b',run=run))
+        self.assertIsNone(d.d3_record(self.root/'missing.json','d3:2b',run=run))
+        run.assert_not_called()
+    def test_match_runs_pong_then_records(self):
+        result=self.base/'pong-result-7.json'
+        def call(argv):
+            self.assertEqual(argv,d.pong_argv('/p/pong','d3:2b',str(result)))
+            self.base.mkdir(exist_ok=True)
+            result.write_text(json.dumps({'left':5,'right':11,'winner':'right','right_controller':'d3','d3_model':'d3:2b'}))
+            return 0
+        with patch.object(d.subprocess,'call',side_effect=call),patch.object(d,'d3_npc_command',return_value=['npc']), \
+                patch.object(d.subprocess,'run',return_value=subprocess.CompletedProcess([],0,'','')) as run:
+            self.assertEqual(d.d3_match('/p/pong','d3:2b',str(result)),0)
+        self.assertEqual(run.call_args.args[0][:3],['npc','scores','record'])
+        self.assertEqual((self.base/'d3-last-match.txt').read_text(),'7\twin\t11-5\n')
+    def test_npc_command(self):
+        self.assertEqual(d.d3_npc_command({'ZELL_D3_BRAIN':'/x/kilix-npc-llm ambient d3.json'}),['/x/kilix-npc-llm'])
+        self.assertEqual(d.d3_npc_command({'ZELL_BYTE_BRAIN':'/y/kilix-npc-llm ambient b.json'}),['/y/kilix-npc-llm'])
+        self.assertEqual(d.d3_npc_command({}),['kilix-npc-llm'])
+    def test_pong_cabinet_asks_and_uses_the_d3_path(self):
+        self.assertIs(d.ARCADE_LAUNCHERS['kilix-pong'],d.arcade_pong)
+        d.arcade_save({**d.ARCADE_DEFAULTS,'middle':('kilix-pong','Pong')})
+        answers=['d3','d3:2b']
+        menus=[]
+        def choose(title,entries):menus.append((title,[l for l,_ in entries]));return answers.pop(0)
+        with patch.object(d,'choose',side_effect=choose),patch.object(d,'d3_pong',return_value=0) as pong, \
+                patch.object(d,'kilix_game') as game:
+            self.assertEqual(d.desktop(59,0),0)
+        pong.assert_called_once_with('d3:2b');game.assert_not_called()
+        self.assertEqual(menus[0],('Pong',['Play against d3','Play the normal game']))
+        self.assertEqual(menus[1][1][0],'d3:2b (quick, recommended)')
+        answers[:]=['normal']
+        with patch.object(d,'choose',side_effect=choose),patch.object(d,'d3_pong') as pong, \
+                patch.object(d,'kilix_game',return_value=0) as game:
+            d.desktop(59,0)
+        game.assert_called_once_with('kilix-pong','Pong');pong.assert_not_called()
+        answers[:]=['d3','d3:2b']
+        with patch.object(d,'choose',side_effect=choose),patch.object(d,'d3_pong',return_value=3):
+            with self.assertRaises(SystemExit) as stop:d.desktop(59,0)
+        self.assertEqual(stop.exception.code,3)
+    def test_d3_pong_command_line(self):
+        script=Path(d.__file__).resolve()
+        env={**os.environ,'KILIX_ZELL_STATE':str(self.base),'ZELL_PONG':str(self.root/'missing'),'PATH':os.environ.get('PATH','')}
+        done=subprocess.run([sys.executable,str(script),'--d3-pong','d3:2b'],env=env,capture_output=True,text=True,timeout=60)
+        self.assertEqual(done.returncode,3,done.stderr)
+        self.assertIn('ZELL_PONG',done.stdout)
 if __name__=='__main__':unittest.main()

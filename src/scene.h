@@ -216,6 +216,8 @@ typedef struct zell_scene {
     int theater_install_code;
     /* Byte, the cave's wandering NPC. Inactive until zell_byte_update. */
     zell_byte byte;
+    /* d3, the Game Room's gamer: the same NPC code, inactive until zell_d3_update. */
+    zell_byte d3;
 } zell_scene;
 
 typedef struct zell_request {

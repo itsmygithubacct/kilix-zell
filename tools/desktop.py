@@ -564,6 +564,134 @@ def puzzllm():
     return 0
 
 
+# ---- d3's Kilix Pong ----
+# d3 (src/byte.c's second NPC) plays the right paddle. Only 2b keeps up on a
+# small GPU; the larger models answer after the ball has gone.
+PONG_MODELS=(('d3:2b','d3:2b (quick, recommended)'),('d3:4b','d3:4b (often answers late here)'),
+             ('d3:9b','d3:9b (mostly answers late here)'),('d3:27b','d3:27b (very slow here)'))
+PONG_NEEDS_BUILD=3
+
+
+def pong_binary(environ=None,run=None):
+    """A kilix-pong that has a d3 player: $ZELL_PONG, else kilix-pong on PATH
+    when its --help mentions --d3-model. None when there is neither."""
+    environ=os.environ if environ is None else environ
+    run=run or subprocess.run
+    path=environ.get('ZELL_PONG','').strip()
+    if path:
+        path=os.path.expanduser(path)
+        return path if os.path.isfile(path) and os.access(path,os.X_OK) else None
+    found=shutil.which('kilix-pong',path=environ.get('PATH'))
+    if not found:return None
+    try:
+        result=run([found,'--help'],stdin=subprocess.DEVNULL,capture_output=True,text=True,errors='replace',timeout=10)
+    except (OSError,subprocess.TimeoutExpired):return None
+    return found if '--d3-model' in (result.stdout or '')+(result.stderr or '') else None
+
+
+def pong_argv(binary,model,result):
+    return [binary,'--left','human','--right','d3','--d3-model',model,'--result-file',str(result)]
+
+
+def d3_pong(model):
+    """Open Kilix Pong against d3 in a tab. Exit 3: no Pong build with d3."""
+    if model not in dict(PONG_MODELS):
+        print(f'Unknown d3 model: {model}',flush=True);return 1
+    binary=pong_binary()
+    if not binary:
+        print('d3 needs the new Kilix Pong build with the d3 player. Set ZELL_PONG to its kilix-pong.',flush=True)
+        return PONG_NEEDS_BUILD
+    BASE.mkdir(parents=True,exist_ok=True,mode=0o700)
+    result=BASE/f'pong-result-{time.time_ns()}.json'
+    status=open_tab([sys.executable,str(Path(__file__).resolve()),'--d3-match',binary,model,str(result)],
+                    title='Kilix Pong vs d3')
+    return 0 if status==0 else 1
+
+
+def d3_npc_command(environ=None):
+    """kilix-npc-llm's program for d3: ZELL_D3_BRAIN up to kilix-npc-llm,
+    else the one Byte uses."""
+    environ=os.environ if environ is None else environ
+    words=environ.get('ZELL_D3_BRAIN','').split()
+    for index,word in enumerate(words):
+        if word.endswith('kilix-npc-llm'):return words[:index+1]
+    return zell_reader.npc_command(environ)
+
+
+def pong_result(path):
+    """(result, d3, player, model) from d3's side, or None. result is win,
+    loss or quit (no winner)."""
+    try:value=json.loads(Path(path).read_text())
+    except (OSError,ValueError):return None
+    if not isinstance(value,dict):return None
+    left,right,winner=value.get('left'),value.get('right'),value.get('winner')
+    if not all(isinstance(n,int) and not isinstance(n,bool) and 0<=n<1000 for n in (left,right)):return None
+    if winner not in ('left','right',None) or value.get('right_controller')!='d3':return None
+    model=value.get('d3_model')
+    if not isinstance(model,str) or model not in dict(PONG_MODELS):model=None
+    result='quit' if winner is None else 'win' if winner=='right' else 'loss'
+    return result,right,left,model
+
+
+def d3_record(path,model,run=None):
+    """Record a finished match with kilix-npc-llm and leave d3-last-match.txt
+    for his reaction in the room. Returns the result tuple or None."""
+    run=run or subprocess.run
+    parsed=pong_result(path)
+    if not parsed:return None
+    result,mine,theirs,played=parsed
+    played=played or model
+    if result!='quit':
+        command=[*d3_npc_command(),'scores','record','--character','d3','--game','pong',
+                 '--result',result,'--score',f'{mine}-{theirs}','--model',played]
+        try:
+            done=run(command,stdin=subprocess.DEVNULL,capture_output=True,text=True,errors='replace',timeout=30)
+            if done.returncode:print('Could not record the match: '+(done.stderr or done.stdout).strip()[-400:],flush=True)
+        except (OSError,subprocess.TimeoutExpired) as error:
+            print(f'Could not record the match: {error}',flush=True)
+    match=Path(path).stem.rsplit('-',1)[-1]
+    if not re.fullmatch(r'[0-9a-z-]{1,40}',match):match=str(time.time_ns())
+    BASE.mkdir(parents=True,exist_ok=True,mode=0o700)
+    fd,temporary=tempfile.mkstemp(prefix='.d3-last-match',dir=BASE)
+    try:
+        with os.fdopen(fd,'w') as f:f.write(f'{match}\t{result}\t{mine}-{theirs}\n')
+        os.replace(temporary,BASE/'d3-last-match.txt')
+    finally:
+        if os.path.exists(temporary):os.unlink(temporary)
+    try:Path(path).unlink()
+    except OSError:pass
+    return parsed
+
+
+def d3_match(binary,model,result):
+    """In the Pong tab: play, then record the result."""
+    try:status=subprocess.call(pong_argv(binary,model,result))
+    except OSError as error:
+        print(f'Could not start Kilix Pong: {error}');return 1
+    parsed=d3_record(result,model)
+    if parsed:
+        outcome,mine,theirs,_=parsed
+        print({'win':f'd3 wins {mine}-{theirs}. gg!','loss':f'You beat d3 {theirs}-{mine}. gg!',
+               'quit':'Match left unfinished; nothing recorded.'}[outcome])
+    return status
+
+
+def arcade_pong(slot,title):
+    """A cabinet set to Kilix Pong: d3 on the right paddle, or the normal game."""
+    how=choose(title,[('Play against d3','d3'),('Play the normal game','normal')])
+    if how is None:return 0
+    if how=='normal':return kilix_game('kilix-pong',title)
+    model=choose('How big a brain does d3 bring?',[(label,model) for model,label in PONG_MODELS])
+    if model is None:return 0
+    status=d3_pong(model)
+    if status:raise SystemExit(status)
+    print('Kilix Pong is open in a new tab. d3: "No mercy!"',flush=True)
+    return 0
+
+
+ARCADE_LAUNCHERS['kilix-pong']=arcade_pong
+
+
 def arcade_play(slot):
     game,title=arcade_config()[slot]
     if game in ARCADE_LAUNCHERS:return ARCADE_LAUNCHERS[game](slot,title)
@@ -824,6 +952,12 @@ if __name__=='__main__':
             input(f'\nCommand exited {status}. Enter to close this tab... ')
         except (EOFError,KeyboardInterrupt):pass
         raise SystemExit(0)
+    if len(sys.argv)==3 and sys.argv[1]=='--d3-pong':
+        raise SystemExit(d3_pong(sys.argv[2]))
+    if len(sys.argv)==5 and sys.argv[1]=='--d3-match':
+        try:status=d3_match(*sys.argv[2:5])
+        except KeyboardInterrupt:status=130
+        raise SystemExit(status)
     if '--theater-install' in sys.argv:
         try:
             at=sys.argv.index('--theater-install')

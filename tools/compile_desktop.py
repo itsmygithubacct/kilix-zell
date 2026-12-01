@@ -59,6 +59,9 @@ SHEETS = (
     # Byte, the cave's wandering NPC. Cut like the civic staff: rows walk
     # down, left, right, up, then idle/talk; each row shares one bound.
     ('geek', [112] * 20),
+    # d3, the Game Room's extreme gamer: the same 5x4 layout as Byte, his
+    # idle row neutral, blink, hype and talking.
+    ('gamer', [112] * 20),
 )
 
 # Width in world pixels. Each Vault or Workshop entry gives the limits of its
@@ -247,6 +250,7 @@ def load_images():
     images.append(cutout(bonsai_screen(desks.crop(
         (2 * desks.width // 4, 0, 3 * desks.width // 4, desks.height // 2)))))
     images.extend(staff_rows('geek.png'))
+    images.extend(staff_rows('gamer.png'))
     return images
 
 

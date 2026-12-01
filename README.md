@@ -203,6 +203,41 @@ Walk up to Byte and press Enter. He answers when he is within about 90 units of 
 - `make install` puts the default character document, `src/byte.json`, beside `zell-neuronte` in the install directory (`$GPU_TERMINAL_HOME/kilix/data/desktop-apps/kilix-zell/byte.json` by default). A source checkout uses `src/byte.json`.
 - `make test-byte` checks his places, walking, that Kilix cannot pass through him, the line protocol, the timer fallback and a fake brain (`tests/fake-byte-brain`), plus talking (ask/answer order, the offline line, say/offer parsing) and the log menus against a fake logs command (`tests/fake-byte-logs`: good, malformed, silent and hung lists, and the summary command line).
 
+## d3
+
+d3 is an extreme gamer who lives in the Game Room. He is the same NPC code as
+Byte with his own room, places, brain and art (`assets/v0.1.1/gamer.png`): he
+wanders between the cabinets, the Arcade setup screen, the chess and pool
+tables, the pinball and the bookshelf only while Kilix is in the Game Room,
+talks in a speech bubble, and is solid. His brain is `kilix-npc-llm ambient
+<app dir>/d3.json` (a games-world character); his world lines say
+`"room":"game-room"` and use the place ids `lander-cabinet`,
+`puzzllm-cabinet`, `tanks-cabinet`, `arcade-setup`, `chess-table`,
+`pool-table`, `pinball`, `bookshelf` and `middle`.
+
+Walk up to him and press Enter: **Talk** works like Byte's, **Play Pong
+against me** opens a model menu, and **Never mind** closes it. Asking him for
+a match (`offer<TAB>games<TAB>...`) opens the same menu. The models are
+d3:2b (quick, recommended), d3:4b and d3:9b (they mostly answer late on a
+small GPU) and d3:27b (very slow here). Zell then opens Kilix Pong in a Kilix
+tab as `kilix-pong --left human --right d3 --d3-model M --result-file
+<state>/pong-result-<n>.json`; you play the left paddle. When the game exits,
+the tab records the match from d3's side with `kilix-npc-llm scores record
+--character d3 --game pong --result win|loss --score D3-PLAYER --model M`
+(an unfinished match is not recorded), and the next time you are in the Game
+Room d3 reacts to it in his bubble.
+
+The catalog's pinned Pong has no d3 player yet. Zell uses `$ZELL_PONG` (the
+path of a kilix-pong built from the `work/pong-d3` branch), else `kilix-pong`
+on PATH only when its `--help` mentions `--d3-model`; otherwise d3 says he
+needs the new Pong build. A cabinet set to Kilix Pong at the Arcade setup
+screen asks "Play against d3" or "Play the normal game"; the first goes
+through the same match path.
+
+- `ZELL_D3=off` removes d3; `ZELL_D3_BRAIN="program arg ..."` replaces his brain command.
+- `make install` puts `src/d3.json` beside `zell-neuronte`, like `byte.json`.
+- Launch with d3 playing: `ZELL_PONG=/path/to/kilix-games/kilix-pong/kilix-pong ./zell-neuronte`.
+
 ## Tests and artwork
 
 Sibling libraries: `kitty-framebuffer`, `kitty-input`, `soft-raster`, and

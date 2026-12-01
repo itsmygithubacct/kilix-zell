@@ -48,6 +48,8 @@ def build(dest, modules, neuronte, ghostty, sdk, display=None, framebuffer=None,
     # Byte's default character document; zell-neuronte passes <app dir>/byte.json
     # to kilix-npc-llm ambient unless ZELL_BYTE_BRAIN says otherwise.
     copy(ROOT/'src/byte.json', dest/'byte.json')
+    # d3's, likewise, unless ZELL_D3_BRAIN says otherwise.
+    copy(ROOT/'src/d3.json', dest/'d3.json')
     for script in sorted((ROOT/'tools').glob('*.py')):
         if script.name not in {'compile_desktop.py', 'package_runtime.py'}:
             copy(script, dest/'tools'/script.name)

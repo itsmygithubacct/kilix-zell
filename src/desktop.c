@@ -717,6 +717,7 @@ int zell_desktop_tick(zell_scene *s,const zell_controls *c){
   if(c->confirm){
    /* Byte answers Enter when he is nearer than any station. */
    if(zell_byte_in_reach(s)){zell_byte_open(s);return 1;}
+   if(zell_d3_in_reach(s)){zell_d3_open(s);return 1;}
    int n=zell_desktop_near(s);
    if(n>=0)open_station(s,n);
   }

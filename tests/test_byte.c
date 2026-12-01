@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <time.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 
@@ -279,7 +280,7 @@ static void press(int move_y,bool confirm,bool cancel,const char *edits){
  zell_controls c={0};
  c.move_y=move_y;c.confirm=confirm;c.cancel=cancel;
  if(edits)snprintf(c.edits,sizeof c.edits,"%s",edits);
- scene.byte.menu_hold=0;
+ scene.byte.menu_hold=0;scene.d3.menu_hold=0;
  zell_desktop_tick(&scene,&c);
 }
 
@@ -522,6 +523,194 @@ static void test_fake_talk(const char *fake,const char *fake_logs){
  unsetenv("ZELL_BYTE_BRAIN");unsetenv("ZELL_BYTE_LOGS");
 }
 
+/* ---- d3, the second instance ---- */
+static void fresh_d3(int64_t now){
+ fresh(now);
+ scene.byte.active=false;scene.byte.disabled=true;
+ scene.room=5;scene.x=768.f;scene.y=950.f;
+ scene.d3.def=&zell_d3_def;
+ zell_byte_reset(&scene.d3,now);
+}
+static void test_d3_places_and_walk(void){
+ fresh_d3(0);
+ CHECK(scene.d3.def==&zell_d3_def&&scene.byte.def==NULL);
+ for(int i=0;i<ZELL_D3_PLACES;i++){
+  const zell_byte_place *p=&zell_d3_places[i];
+  CHECK(zell_npc_place_index(&zell_d3_def,p->id)==i);
+  CHECK(!zell_desktop_blocked(&scene,p->x,p->y));
+  CHECK(p->x>=ZELL_WORLD_W*.135f&&p->x<=ZELL_WORLD_W*.865f);
+  CHECK(p->y>=zell_desktop_north(5)&&p->y<=ZELL_WORLD_H*.91f);
+  /* Never on a Game Room station's own floor point. */
+  for(int st=0;st<ZELL_STATIONS;st++){
+   if(!zell_desktop_station_visible(&scene,st))continue;
+   float dx=p->x-zell_stations[st].x*ZELL_WORLD_W,dy=p->y-zell_stations[st].y*ZELL_WORLD_H;
+   CHECK(dx*dx+dy*dy>=ZELL_BYTE_BODY*ZELL_BYTE_BODY*2.f);
+  }
+ }
+ CHECK(zell_npc_place_index(&zell_d3_def,"wizard")==-1&&zell_byte_place_index("pool-table")==-1);
+ for(int from=0;from<ZELL_D3_PLACES;from++)for(int to=0;to<ZELL_D3_PLACES;to++){
+  if(from==to)continue;
+  fresh_d3(0);
+  zell_byte *d=&scene.d3;
+  d->place=from;d->x=zell_d3_places[from].x;d->y=zell_d3_places[from].y;
+  zell_byte_go(d,to);
+  for(int ticks=0;d->target>=0&&ticks<ZELL_BYTE_WALK_TIMEOUT+5;ticks++)zell_npc_walk(&scene,d);
+  if(d->place!=to)fprintf(stderr,"d3: %s -> %s stopped at %.0f,%.0f\n",zell_d3_places[from].id,zell_d3_places[to].id,d->x,d->y);
+  CHECK(d->place==to);
+ }
+ /* His own sheet. */
+ fresh_d3(0);
+ scene.d3.step_ticks=3;scene.d3.direction=ZELL_DIR_RIGHT;
+ CHECK(zell_byte_art(&scene.d3,0)==ZELL_ART_GAMER+8);
+ scene.d3.step_ticks=0;
+ CHECK(zell_byte_art(&scene.d3,30)==ZELL_ART_GAMER_IDLE);
+ CHECK(zell_art_get(ZELL_ART_GAMER)&&zell_art_get(ZELL_ART_GAMER_IDLE+3)&&zell_art_get(ZELL_ART_GAMER)->height==112);
+ CHECK(ZELL_ART_COUNT==ZELL_ART_GAMER+20);
+}
+static void test_d3_rooms(void){
+ setenv("ZELL_D3_BRAIN","/bin/false",1);setenv("ZELL_BYTE_BRAIN","/bin/false",1);
+ fresh(0);
+ zell_byte *d=&scene.d3;
+ /* The first update makes him; ZELL_D3=off keeps him away. */
+ setenv("ZELL_D3","off",1);
+ zell_d3_update(&scene,0);
+ CHECK(!d->active&&d->disabled&&d->def==&zell_d3_def);
+ unsetenv("ZELL_D3");d->disabled=false;
+ zell_d3_update(&scene,0);
+ CHECK(d->active&&d->place==zell_d3_def.start_place&&scene.byte.def==NULL);
+ /* Only in the Game Room: reach, body and walking. */
+ scene.room=0;scene.x=d->x+30.f;scene.y=d->y;
+ CHECK(!zell_d3_in_reach(&scene));
+ CHECK(!zell_byte_blocks_kilix(&scene,d->x+40.f,d->y,d->x+10.f,d->y)||scene.byte.active);
+ zell_byte_go(d,0);
+ zell_d3_update(&scene,10);
+ CHECK(d->x==zell_d3_places[zell_d3_def.start_place].x&&d->target==0);  /* waits while Kilix is away */
+ scene.room=5;
+ CHECK(zell_d3_in_reach(&scene)&&!zell_byte_in_reach(&scene));
+ CHECK(zell_byte_blocks_kilix(&scene,d->x+40.f,d->y,d->x+10.f,d->y));
+ CHECK(!zell_byte_blocks_kilix(&scene,d->x+10.f,d->y,d->x+20.f,d->y));
+ scene.x=768.f;scene.y=950.f;
+ zell_d3_update(&scene,20);
+ CHECK(d->x!=zell_d3_places[zell_d3_def.start_place].x||d->y!=zell_d3_places[zell_d3_def.start_place].y);
+ /* His world line names the Game Room and its places. */
+ char line[768];
+ CHECK(zell_npc_world_json(&scene,d,1000,line,sizeof line)>0);
+ CHECK(strstr(line,"\"room\":\"game-room\"")&&strstr(line,"\"pool-table\"")&&strstr(line,"\"arcade-setup\"")&&!strstr(line,"wizard"));
+ zell_byte_shutdown(d);
+ unsetenv("ZELL_D3_BRAIN");unsetenv("ZELL_BYTE_BRAIN");
+}
+static void test_d3_menu(void){
+ char reply[ZELL_BYTE_SAY_MAX+1];
+ CHECK(zell_npc_parse_reply("offer\tgames\tLet's go!",reply,sizeof reply,"games")==ZELL_BYTE_LINE_OFFER&&!strcmp(reply,"Let's go!"));
+ CHECK(zell_npc_parse_reply("offer\tgames\tLet's go!",reply,sizeof reply,"logs")==ZELL_BYTE_LINE_BAD);
+ CHECK(zell_byte_parse_reply("offer\tgames\tLet's go!",reply,sizeof reply)==ZELL_BYTE_LINE_BAD);
+ CHECK(zell_npc_parse_reply("offer\tlogs\tLogs!",reply,sizeof reply,"games")==ZELL_BYTE_LINE_BAD);
+ fresh_d3(0);
+ zell_byte *d=&scene.d3;
+ scene.x=d->x-40.f;scene.y=d->y;
+ if(zell_desktop_near(&scene)>=0){scene.x=d->x;scene.y=d->y+40.f;}
+ CHECK(zell_d3_in_reach(&scene));
+ press(0,true,false,NULL);
+ CHECK(scene.mode==ZELL_MODE_BYTE&&d->talk==ZELL_BYTE_TALK_MENU&&zell_npc_talker(&scene)==d&&scene.byte.talk==ZELL_BYTE_TALK_NONE);
+ CHECK(!strcmp(zell_d3_def.menu[1],"Play Pong against me"));
+ /* Play Pong: the model menu, 2b first; Escape goes back to his menu. */
+ press(1,false,false,NULL);press(0,true,false,NULL);
+ CHECK(d->talk==ZELL_BYTE_TALK_PONG&&d->menu_index==0);
+ CHECK(strstr(zell_d3_model_titles[0],"d3:2b")&&strstr(zell_d3_model_titles[0],"recommended"));
+ CHECK(strstr(zell_d3_model_titles[3],"d3:27b")&&strstr(zell_d3_model_titles[3],"slow"));
+ press(1,false,false,NULL);press(1,false,false,NULL);press(1,false,false,NULL);press(1,false,false,NULL);
+ CHECK(d->menu_index==0);
+ press(0,false,true,NULL);CHECK(d->talk==ZELL_BYTE_TALK_MENU&&d->menu_index==1);
+ press(0,true,false,NULL);press(1,false,false,NULL);press(0,true,false,NULL);
+ CHECK(d->talk==ZELL_BYTE_TALK_NONE&&scene.mode==ZELL_MODE_WALK&&d->pong_request&&d->pong_model==1);
+ /* Asking for a match: the offer opens the same model menu. */
+ d->pong_request=false;
+ press(0,true,false,NULL);press(0,true,false,NULL);
+ CHECK(d->talk==ZELL_BYTE_TALK_ASK);
+ d->ask_pending=true;
+ zell_byte_apply_line(d,"offer\tgames\tLet's go! Pick how big a brain I bring.",100);
+ CHECK(d->talk==ZELL_BYTE_TALK_PONG&&!strcmp(d->reply,"Let's go! Pick how big a brain I bring."));
+ press(0,false,true,NULL);CHECK(d->talk==ZELL_BYTE_TALK_ASK);
+ /* Byte's logs offer is not his. */
+ d->ask_pending=true;
+ zell_byte_apply_line(d,"offer\tlogs\tLogs!",200);
+ CHECK(d->ask_pending&&d->talk==ZELL_BYTE_TALK_ASK);
+ press(0,false,true,NULL);press(0,false,true,NULL);
+ CHECK(scene.mode==ZELL_MODE_WALK&&d->talk==ZELL_BYTE_TALK_NONE);
+}
+static void wait_pong(zell_byte *d){
+ for(int i=0;i<300&&(d->pong_pid>0||d->pong_request);i++){
+  zell_d3_update(&scene,1000+i);
+  struct timespec ts={0,10*1000*1000};nanosleep(&ts,NULL);
+ }
+}
+static void test_d3_pong(void){
+ char buf[2048];char *argv[8];
+ setenv("ZELL_D3_PONG_HELPER","/x/helper",1);
+ CHECK(zell_d3_pong_argv(0,buf,sizeof buf,argv,8)==3);
+ CHECK(!strcmp(argv[0],"/x/helper")&&!strcmp(argv[1],"--d3-pong")&&!strcmp(argv[2],"d3:2b")&&!argv[3]);
+ CHECK(zell_d3_pong_argv(3,buf,sizeof buf,argv,8)==3&&!strcmp(argv[2],"d3:27b"));
+ CHECK(zell_d3_pong_argv(4,buf,sizeof buf,argv,8)==-1&&zell_d3_pong_argv(-1,buf,sizeof buf,argv,8)==-1);
+ unsetenv("ZELL_D3_PONG_HELPER");
+ if(zell_d3_pong_argv(0,buf,sizeof buf,argv,8)==4)
+  CHECK(!strcmp(argv[0],"python3")&&strstr(argv[1],"desktop.py")&&!strcmp(argv[2],"--d3-pong"));
+ /* A fake helper: exit 0 is hype, 3 is "I need the new build". */
+ char dir[]="/tmp/zell-d3-test-XXXXXX";CHECK(mkdtemp(dir)!=NULL);
+ char helper[128],log[128];
+ snprintf(helper,sizeof helper,"%s/helper",dir);snprintf(log,sizeof log,"%s/args",dir);
+ FILE *f=fopen(helper,"w");CHECK(f!=NULL);
+ fprintf(f,"#!/bin/sh\necho \"$@\" > '%s'\nexit \"${FAKE_PONG_CODE:-0}\"\n",log);fclose(f);
+ chmod(helper,0755);
+ setenv("ZELL_D3_PONG_HELPER",helper,1);setenv("ZELL_D3_BRAIN","/bin/false",1);setenv("KILIX_ZELL_STATE",dir,1);
+ fresh_d3(0);
+ zell_byte *d=&scene.d3;
+ d->pong_model=0;d->pong_request=true;
+ wait_pong(d);
+ CHECK(d->pong_pid==0&&d->pongs==1&&!strcmp(d->speech,ZELL_D3_HYPE));
+ char args[128]="";f=fopen(log,"r");if(f){if(!fgets(args,sizeof args,f))args[0]=0;fclose(f);}
+ CHECK(!strcmp(args,"--d3-pong d3:2b\n"));
+ setenv("FAKE_PONG_CODE","3",1);
+ d->pong_model=2;d->pong_request=true;
+ wait_pong(d);
+ CHECK(!strcmp(d->speech,ZELL_D3_NEEDS_BUILD));
+ setenv("FAKE_PONG_CODE","1",1);
+ d->pong_request=true;wait_pong(d);
+ CHECK(!strcmp(d->speech,ZELL_D3_PONG_FAILED));
+ unsetenv("FAKE_PONG_CODE");
+ zell_byte_shutdown(d);
+ unlink(log);unlink(helper);
+ /* The last match: parsed, remembered on the first read, said once on return. */
+ char id[48],result[8];int mine,theirs;
+ CHECK(zell_d3_parse_match("17-a\twin\t11-3\n",id,sizeof id,result,sizeof result,&mine,&theirs));
+ CHECK(!strcmp(id,"17-a")&&!strcmp(result,"win")&&mine==11&&theirs==3);
+ CHECK(zell_d3_parse_match("9\tquit\t2-4",id,sizeof id,result,sizeof result,&mine,&theirs)&&!strcmp(result,"quit"));
+ const char *bad[]={"","x\twin","x\tdraw\t1-2","x y\twin\t1-2","x\twin\t1-","x\twin\t-1-2","x\twin\t1234-2","x\twin\t1-2\textra"};
+ for(size_t i=0;i<sizeof bad/sizeof *bad;i++)CHECK(!zell_d3_parse_match(bad[i],id,sizeof id,result,sizeof result,&mine,&theirs));
+ char line[160];
+ zell_d3_match_line("win",11,3,line,sizeof line);CHECK(strstr(line,"gg ez")&&strstr(line,"11-3"));
+ zell_d3_match_line("loss",3,11,line,sizeof line);CHECK(strstr(line,"gg")&&strstr(line,"11-3")&&strstr(line,"Rematch"));
+ zell_d3_match_line("quit",0,2,line,sizeof line);CHECK(strstr(line,"Rage quit"));
+ const char *path=zell_d3_match_path();
+ CHECK(!strncmp(path,dir,strlen(dir)));
+ f=fopen(path,"w");fputs("1\tloss\t4-11\n",f);fclose(f);
+ fresh(0);scene.room=0;scene.byte.disabled=true;
+ d=&scene.d3;d->def=NULL;
+ zell_d3_update(&scene,0);                           /* remembers match 1 */
+ CHECK(d->active&&d->match_ready&&!strcmp(d->match_seen,"1")&&!d->speech[0]);
+ f=fopen(path,"w");fputs("2\twin\t11-7\n",f);fclose(f);
+ zell_d3_update(&scene,100000);
+ CHECK(!d->speech[0]);                               /* not while Kilix is elsewhere */
+ scene.room=5;scene.x=768.f;scene.y=950.f;
+ zell_d3_update(&scene,100001);
+ CHECK(strstr(d->speech,"gg ez")&&strstr(d->speech,"11-7")&&!strcmp(d->match_seen,"2"));
+ d->speech[0]=0;
+ zell_d3_update(&scene,200000);
+ CHECK(!d->speech[0]);                               /* said once */
+ zell_byte_shutdown(d);
+ unlink(path);rmdir(dir);
+ unsetenv("ZELL_D3_PONG_HELPER");unsetenv("ZELL_D3_BRAIN");unsetenv("KILIX_ZELL_STATE");
+}
+
 int main(int argc,char **argv){
  signal(SIGPIPE,SIG_IGN);
  test_places();
@@ -529,6 +718,10 @@ int main(int argc,char **argv){
  test_lines();
  test_fallback();
  test_kilix_solid();
+ test_d3_places_and_walk();
+ test_d3_rooms();
+ test_d3_menu();
+ test_d3_pong();
  const char *fake=argc>1?argv[1]:"tests/fake-byte-brain",*fake_logs=argc>2?argv[2]:"tests/fake-byte-logs";
  test_replies();
  test_talk_order();

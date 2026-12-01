@@ -312,8 +312,12 @@ static void desktop_arcade_setup(const zell_scene *s,sr_canvas *c,int cx,int cy,
  float scan=sy+(float)((s->flame_tick/2)%(int)sh);
  sr_fill_rect(c,sx,scan,sw,1,0xbffff0u,.18f);
 }
+static bool desktop_npc_shown(const zell_scene *s,const zell_byte *b);
+static void desktop_npc(const zell_scene *s,const zell_byte *b,sr_canvas *c,int cx,int cy);
 static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool front){
  int near=zell_desktop_near(s);
+ /* d3 stands on the Game Room floor: behind Kilix or in front, by their feet. */
+ if(desktop_npc_shown(s,&s->d3)&&(s->d3.y>s->y)==front)desktop_npc(s,&s->d3,c,cx,cy);
  /* Floor pass, before Kilix and before anything that stands over him. */
  if(!front)desktop_floor_panels(s,c,cx,cy);
  for(int i=15;i<ZELL_STATIONS;i++){
@@ -451,12 +455,16 @@ static void desktop_cave_station(const zell_scene *s,sr_canvas *c,int cx,int cy,
   if(i==near)desktop_label(c,x,y+(i==12?28:8),p->name,0xb9f8dbu);
 }
 /* Byte stands on the floor like the staff. Shadow, then his frame. */
-static bool desktop_byte_shown(const zell_scene *s){return s->room==0&&s->byte.active;}
-static void desktop_byte(const zell_scene *s,sr_canvas *c,int cx,int cy){
- int x=(int)s->byte.x-cx,y=(int)s->byte.y-cy;
- sr_fill_ellipse(c,(float)x,(float)y,20,6,0x071719u,.45f);
- desktop_art(c,zell_byte_art(&s->byte,s->flame_tick),x,y,112);
+static bool desktop_npc_shown(const zell_scene *s,const zell_byte *b){
+ return b->active&&s->room==(b->def?b->def->room:zell_byte_def.room);
 }
+static bool desktop_byte_shown(const zell_scene *s){return desktop_npc_shown(s,&s->byte);}
+static void desktop_npc(const zell_scene *s,const zell_byte *b,sr_canvas *c,int cx,int cy){
+ int x=(int)b->x-cx,y=(int)b->y-cy;
+ sr_fill_ellipse(c,(float)x,(float)y,20,6,0x071719u,.45f);
+ desktop_art(c,zell_byte_art(b,s->flame_tick),x,y,112);
+}
+static void desktop_byte(const zell_scene *s,sr_canvas *c,int cx,int cy){desktop_npc(s,&s->byte,c,cx,cy);}
 /* One pass of the cave. Standing staff are ordered against Byte by their
  * feet; floor and wall fittings always go under him. Byte himself is in the
  * front pass when his feet are nearer the viewer than Kilix's. */
@@ -482,8 +490,8 @@ static void desktop_cave(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
 /* Byte's speech bubble, wrapped, above his head. It stays inside the part
  * of the world the camera shows between the HUD and the status strip, and
  * flips under his feet when there is no room above. */
-static void desktop_byte_bubble(const zell_scene *s,sr_canvas *c,int cx,int cy){
- if(!desktop_byte_shown(s)||!s->byte.speech[0])return;
+static void desktop_byte_bubble(const zell_scene *s,const zell_byte *b,sr_canvas *c,int cx,int cy){
+ if(!desktop_npc_shown(s,b)||!b->speech[0])return;
  float vx0,vy0,vx1,vy1;
  zell_screen_to_world(s,0.f,(float)ZELL_ROOM_HUD_BOTTOM,&vx0,&vy0);
  zell_screen_to_world(s,(float)s->width,(float)(s->height-ZELL_ROOM_STATUS_STRIP),&vx1,&vy1);
@@ -496,7 +504,7 @@ static void desktop_byte_bubble(const zell_scene *s,sr_canvas *c,int cx,int cy){
  if(vx1-vx0-24<(float)span)span=(int)(vx1-vx0)-24;
  if(span<48)return;
  char lines[8][96];int rows=0,widest=0;
- const char *cursor=s->byte.speech;
+ const char *cursor=b->speech;
  while(rows<8&&pull_line(&cursor,span,lines[rows],(int)sizeof lines[rows])>=0){
   int w=sr_text_width_in(SR_FONT_FIXED_8X16,lines[rows],1);
   if(w>widest)widest=w;
@@ -506,7 +514,7 @@ static void desktop_byte_bubble(const zell_scene *s,sr_canvas *c,int cx,int cy){
  if(cursor&&*cursor&&rows==8){size_t n=strlen(lines[7]);if(n>3)memcpy(lines[7]+n-3,"...",3);}
  int line_h=sr_font_height(SR_FONT_FIXED_8X16)+2;
  int bw=widest+16,bh=rows*line_h+10;
- int hx=(int)s->byte.x-cx,foot=(int)s->byte.y-cy,head=foot-112;
+ int hx=(int)b->x-cx,foot=(int)b->y-cy,head=foot-112;
  int bx=hx-bw/2,by=head-12-bh;bool below=false;
  if((float)by<vy0){by=foot+12;below=true;}
  if((float)(by+bh)>vy1)by=(int)vy1-bh;
@@ -657,7 +665,8 @@ static void desktop_world_layer(const zell_scene *s,sr_canvas *c,int cx,int cy){
  else if(by_depth&&s->seat_ticks==0)desktop_front_over(s,c,front,cx,cy);
  if(s->room==7&&!desk_under)desktop_bonsai_computer(c,cx,cy);
  if(s->room)desktop_room(s,c,cx,cy,true);else desktop_cave(s,c,cx,cy,true);
- desktop_byte_bubble(s,c,cx,cy);
+ desktop_byte_bubble(s,&s->byte,c,cx,cy);
+ desktop_byte_bubble(s,&s->d3,c,cx,cy);
  if(s->debug_blocks[0].enabled){
   int blocks=zell_desktop_block_count(s);
   for(int i=0;i<blocks;i++){
@@ -694,7 +703,7 @@ static void desktop_chrome(const zell_scene *s,sr_canvas *c,int cx,int cy){
  snprintf(status,sizeof status,"%02d:%02d  %d fps",local.tm_hour,local.tm_min,s->frame_rate);
  int sw=sr_text_width_in(SR_FONT_FIXED_8X16,status,1);sr_text(c,(float)(c->w-sw-12),7,status,0xa6d9ccu,1,1);
  sr_fill_rect(c,0,(float)(c->h-ZELL_ROOM_STATUS_STRIP),(float)c->w,ZELL_ROOM_STATUS_STRIP,0x0c1921u,.97f);
- const char *hint=s->mode==ZELL_MODE_WALK&&s->running?"Running | Release Shift to walk":s->mode==ZELL_MODE_SERVICE?"Station window | Esc back":s->mode==ZELL_MODE_BYTE?"Talking to Byte | Esc back":zell_byte_in_reach(s)?"Enter talk to Byte | Tab stations":near>=0?"Enter interact | Tab stations":c->w<500?"WASD | Shift run | Tab":"WASD walk | Hold Shift run | Tab stations";
+ const char *hint=s->mode==ZELL_MODE_WALK&&s->running?"Running | Release Shift to walk":s->mode==ZELL_MODE_SERVICE?"Station window | Esc back":s->mode==ZELL_MODE_BYTE?(s->d3.talk!=ZELL_BYTE_TALK_NONE?"Talking to d3 | Esc back":"Talking to Byte | Esc back"):zell_byte_in_reach(s)?"Enter talk to Byte | Tab stations":zell_d3_in_reach(s)?"Enter talk to d3 | Tab stations":near>=0?"Enter interact | Tab stations":c->w<500?"WASD | Shift run | Tab":"WASD walk | Hold Shift run | Tab stations";
  if(s->room==1&&s->mode==ZELL_MODE_WALK){
   if(s->command_focus)hint="F6 next shell | Alt+Esc walk";
   else if(near<0)hint="Click a shell or F6 | WASD walk | Tab stations";
@@ -920,37 +929,43 @@ static void byte_talk_layout(int w,int h,int *y,int *rows,int *span){
 }
 int zell_byte_scroll_limit(const zell_scene *s){
  int y,rows,span;byte_talk_layout(s->width,s->height,&y,&rows,&span);
- int total=wrap_count(s->byte.reply,span);
+ int total=wrap_count(zell_npc_talker((zell_scene *)s)->reply,span);
  return total>rows?total-rows:0;
 }
 static void desktop_byte_talk(const zell_scene *s,sr_canvas *c){
- const zell_byte *b=&s->byte;
+ const zell_byte *b=zell_npc_talker((zell_scene *)s);
+ const zell_npc_def *def=b->def?b->def:&zell_byte_def;
+ char heading[64],thinking[64];
+ snprintf(heading,sizeof heading,"%s / TALK",b==&s->d3?"D3":"BYTE");
+ snprintf(thinking,sizeof thinking,"%s is thinking...",def->name);
  int left=20,top=44,width=c->w-40;
  sr_fill_rect(c,8,36,(float)(c->w-16),(float)(c->h-72),0x10232cu,.98f);
- desktop_text(c,left,top,"BYTE / TALK",0xf0d69bu,width);
+ desktop_text(c,left,top,heading,0xf0d69bu,width);
  int len=(int)strlen(b->ask),visible=(width-16)/8;if(visible<1)visible=1;
  int offset=len>visible?len-visible:0;
  input_field(c,left,top+24,width,b->ask+offset,len-offset);
  int y,rows,span;byte_talk_layout(c->w,c->h,&y,&rows,&span);
- if(b->ask_pending)desktop_text(c,left,y,"Byte is thinking...",0x9edecbu,width);
+ if(b->ask_pending)desktop_text(c,left,y,thinking,0x9edecbu,width);
  else if(b->summarize_fd>=0&&!b->reply[0])desktop_text(c,left,y,"Byte is summarizing...",0x9edecbu,width);
  else if(b->reply[0]){
   int limit=zell_byte_scroll_limit(s),skip=b->scroll>limit?limit:b->scroll;
   draw_wrapped(c,left,y,span,b->reply,0xe3efe8u,skip,rows);
- }else desktop_text(c,left,y,"Ask Byte about this computer, or about your logs.",0x89aaa9u,width);
+ }else desktop_text(c,left,y,def->ask_hint,0x89aaa9u,width);
  desktop_text(c,left,c->h-54,b->summarize_fd>=0?"Summarizing... | Up/Down scroll | Esc back":
               width<400?"Enter ask | Esc back":"Enter ask | Up/Down scroll | Esc back",0x89aaa9u,width);
 }
 /* Byte's menus, drawn like a station's action panel. */
 static void desktop_byte_panel(const zell_scene *s,sr_canvas *c){
- const zell_byte *b=&s->byte;
+ const zell_byte *b=zell_npc_talker((zell_scene *)s);
+ const zell_npc_def *def=b->def?b->def:&zell_byte_def;
  if(b->talk==ZELL_BYTE_TALK_ASK){desktop_byte_talk(s,c);return;}
- static const char *const menu[ZELL_BYTE_MENU_ITEMS]={"Talk","Summarize a log","Never mind"};
- const char *title="BYTE / COMPUTER GEEK",*line="Need something? I know this machine inside out.";
+ const char *const *menu=def->menu;
+ const char *title=def->title,*line=def->greeting;
  int count=ZELL_BYTE_MENU_ITEMS;
  if(b->talk==ZELL_BYTE_TALK_LISTING){title="BYTE / SUMMARIZE A LOG";line="Byte is checking the logs...";count=0;}
  else if(b->talk==ZELL_BYTE_TALK_SOURCES){title="BYTE / SUMMARIZE A LOG";line="Which log should I read?";count=b->logs.sources;}
  else if(b->talk==ZELL_BYTE_TALK_MODELS){title="BYTE / CHOOSE A MODEL";line="Which model should write the summary?";count=b->logs.models;}
+ else if(b->talk==ZELL_BYTE_TALK_PONG){title="D3 / KILIX PONG";line="How big a brain do I bring? You're left, I'm right.";count=ZELL_D3_MODELS;}
  /* What he just said stays readable over the dimmed cave. */
  if(b->speech[0]&&b->talk!=ZELL_BYTE_TALK_LISTING)line=b->speech;
  int width=c->w-48;if(width>640)width=640;int x=(c->w-width)/2;
@@ -970,6 +985,7 @@ static void desktop_byte_panel(const zell_scene *s,sr_canvas *c){
    usable=b->logs.source[i].available;
    snprintf(text,sizeof text,"%s%s",b->logs.source[i].title,usable?"":" (unavailable)");label=text;
   }else if(b->talk==ZELL_BYTE_TALK_MODELS)label=b->logs.model[i].title;
+  else if(b->talk==ZELL_BYTE_TALK_PONG)label=zell_d3_model_titles[i];
   if(selected&&usable)sr_fill_rect(c,(float)(x+10),(float)(yy-4),(float)(width-20),27,0x254b50u,1);
   desktop_text(c,x+20,yy,label,!usable?0x5d6f72u:selected?0xe8ffe9u:0xb5c9cdu,width-40);
  }

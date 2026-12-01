@@ -952,7 +952,7 @@ static void read_controls(zell_scene *scene, zell_controls *controls)
     bool page_keys = zell_theater_wants_keys(scene);
     bool typing = scene->mode == ZELL_MODE_QUESTION || scene->mode == ZELL_MODE_TYPE || scene->mode==ZELL_MODE_LAUNCHER ||
                   (scene->mode == ZELL_MODE_SERVICE && scene->service_phase == 1) ||
-                  (scene->mode == ZELL_MODE_BYTE && scene->byte.talk == ZELL_BYTE_TALK_ASK) ||
+                  (scene->mode == ZELL_MODE_BYTE && zell_npc_talker(scene)->talk == ZELL_BYTE_TALK_ASK) ||
                   zell_theater_typing(scene) || page_keys;
 
     controls->run = !typing &&
@@ -1288,7 +1288,7 @@ static int run_scene(void)
         if (proc.active) {
             pump(&proc, &turn, &scene);
         }
-        if(scene.desktop)zell_byte_update(&scene,now_ms());
+        if(scene.desktop){zell_byte_update(&scene,now_ms());zell_d3_update(&scene,now_ms());}
         sync_voice(&scene, &speech, &spoken);
         dictation_sync(&dictation,&scene);
         sync_history(&scene);
@@ -1300,6 +1300,7 @@ static int run_scene(void)
 
     dictation_stop(&dictation);
     zell_byte_shutdown(&scene.byte);
+    zell_byte_shutdown(&scene.d3);
     zell_theater_shutdown();
     zell_command_term_shutdown();
     zell_panes_shutdown();

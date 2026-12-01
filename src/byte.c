@@ -33,6 +33,37 @@ const zell_byte_place zell_byte_places[ZELL_BYTE_PLACES]={
  {"noticeboard",9,1305.f,440.f},
  {"wall-clock",11,1300.f,370.f}
 };
+/* d3's Game Room: the floor in front of each cabinet, beside the Arcade
+ * setup screen, the chess table, the pool table and the pinball, the
+ * bookshelf, and the open middle. None sits on a station's own point. */
+const zell_byte_place zell_d3_places[ZELL_D3_PLACES]={
+ {"lander-cabinet",ZELL_LANDER_ARCADE,547.f,445.f},
+ {"puzzllm-cabinet",ZELL_PUZZLLM_ARCADE,768.f,445.f},
+ {"tanks-cabinet",ZELL_TANKS_ARCADE,993.f,445.f},
+ {"arcade-setup",ZELL_ARCADE_SETUP,1000.f,560.f},
+ {"chess-table",ZELL_CHESS_STOOL,540.f,660.f},
+ {"pool-table",-1,1150.f,600.f},
+ {"pinball",-1,1290.f,690.f},
+ {"bookshelf",-1,440.f,470.f},
+ {"middle",-1,768.f,620.f}
+};
+const char *const zell_d3_models[ZELL_D3_MODELS]={"d3:2b","d3:4b","d3:9b","d3:27b"};
+const char *const zell_d3_model_titles[ZELL_D3_MODELS]={
+ "d3:2b (quick, recommended)","d3:4b (often answers late here)",
+ "d3:9b (mostly answers late here)","d3:27b (very slow here)"};
+const zell_npc_def zell_byte_def={
+ "Byte","BYTE / COMPUTER GEEK","Need something? I know this machine inside out.",
+ "Ask Byte about this computer, or about your logs.",
+ {"Talk","Summarize a log","Never mind"},
+ 0,"cave",zell_byte_places,ZELL_BYTE_PLACES,1,ZELL_BYTE_CORRIDOR_Y,
+ "ZELL_BYTE_BRAIN","ZELL_BYTE","byte.json","logs",ZELL_ART_GEEK,ZELL_ART_GEEK_IDLE};
+const zell_npc_def zell_d3_def={
+ "d3","D3 / EXTREME GAMER","Yo! Think you can beat me? Step up.",
+ "Ask d3 about games, your record, or challenge him.",
+ {"Talk","Play Pong against me","Never mind"},
+ 5,"game-room",zell_d3_places,ZELL_D3_PLACES,8,690.f,
+ "ZELL_D3_BRAIN","ZELL_D3","d3.json","games",ZELL_ART_GAMER,ZELL_ART_GAMER_IDLE};
+static const zell_npc_def *npc(const zell_byte *b){return b->def?b->def:&zell_byte_def;}
 
 void zell_byte_slug(const char *name,char *out,size_t cap){
  size_t n=0;bool dash=false;
@@ -46,11 +77,12 @@ void zell_byte_slug(const char *name,char *out,size_t cap){
  }
  out[n]=0;
 }
-int zell_byte_place_index(const char *id){
+int zell_npc_place_index(const zell_npc_def *def,const char *id){
  if(!id||!*id)return -1;
- for(int i=0;i<ZELL_BYTE_PLACES;i++)if(!strcmp(id,zell_byte_places[i].id))return i;
+ for(int i=0;i<def->place_count;i++)if(!strcmp(id,def->places[i].id))return i;
  return -1;
 }
+int zell_byte_place_index(const char *id){return zell_npc_place_index(&zell_byte_def,id);}
 
 /* Copy one field, dropping control bytes. False when it does not fit. */
 static bool copy_field(char *dst,size_t cap,const char *src,size_t n){
@@ -105,19 +137,20 @@ static unsigned next_rand(zell_byte *b){b->rng=b->rng*1103515245u+12345u;return 
 static void schedule_wander(zell_byte *b,int64_t now_ms){b->next_wander_ms=now_ms+10000+(int64_t)(next_rand(b)%10001u);}
 
 void zell_byte_reset(zell_byte *b,int64_t now_ms){
- bool disabled=b->disabled;
+ bool disabled=b->disabled;const zell_npc_def *def=b->def;
  memset(b,0,sizeof *b);
+ b->def=def;def=npc(b);
  b->disabled=disabled;b->active=true;
  b->in_fd=b->out_fd=-1;b->pid=0;b->list_fd=-1;b->summarize_fd=-1;
- b->place=1;b->target=-1;
- b->x=zell_byte_places[1].x;b->y=zell_byte_places[1].y;
+ b->place=def->start_place;b->target=-1;b->last_room=-1;
+ b->x=def->places[b->place].x;b->y=def->places[b->place].y;
  b->direction=ZELL_DIR_DOWN;
  b->rng=(unsigned)now_ms^0x5bd1e995u;
  b->idle_since_ms=now_ms;b->last_world_ms=now_ms;
  schedule_wander(b,now_ms);
 }
 void zell_byte_go(zell_byte *b,int place){
- if(place<0||place>=ZELL_BYTE_PLACES||place==b->place)return;
+ if(place<0||place>=npc(b)->place_count||place==b->place)return;
  b->target=place;b->walk_ticks=0;b->place=-1;b->corridor=false;
 }
 void zell_byte_say(zell_byte *b,const char *text,int64_t now_ms){
@@ -130,14 +163,14 @@ bool zell_byte_idle(const zell_byte *b,int64_t now_ms){return b->active&&b->targ
 static void talk_answer(zell_byte *b,const char *reply,int kind,int64_t now_ms);
 void zell_byte_apply_line(zell_byte *b,const char *line,int64_t now_ms){
  char place[64],speech[ZELL_BYTE_SAY_MAX+1];
- int reply=zell_byte_parse_reply(line,speech,sizeof speech);
+ int reply=zell_npc_parse_reply(line,speech,sizeof speech,npc(b)->offer);
  if(reply!=ZELL_BYTE_LINE_BAD){talk_answer(b,speech,reply,now_ms);return;}
  int kind=zell_byte_parse_line(line,place,sizeof place,speech,sizeof speech);
  if(kind==ZELL_BYTE_LINE_ACT){
   b->brain_error=false;b->acts++;
   /* Talking with Kilix: he stays put and keeps his answer on show. */
   if(b->talk!=ZELL_BYTE_TALK_NONE)return;
-  int index=zell_byte_place_index(place);
+  int index=zell_npc_place_index(npc(b),place);
   if(index>=0)zell_byte_go(b,index);
   zell_byte_say(b,speech,now_ms);
  }else if(kind==ZELL_BYTE_LINE_ERROR){
@@ -146,11 +179,20 @@ void zell_byte_apply_line(zell_byte *b,const char *line,int64_t now_ms){
  }
 }
 
-/* Floor Byte may not step on: walls, furniture, standing staff, and Kilix. */
-static bool byte_blocked(const zell_scene *s,float x,float y){
+/* Floor Byte may not step on: walls, furniture, standing staff, and Kilix.
+ * Only called while Kilix is in the NPC's room, so the room's blocks apply. */
+static bool byte_blocked(const zell_scene *s,const zell_byte *b,float x,float y){
+ int room=npc(b)->room;
  if(x<(float)ZELL_WORLD_W*.135f||x>(float)ZELL_WORLD_W*.865f)return true;
- if(y<zell_desktop_north(0)||y>(float)ZELL_WORLD_H*.91f)return true;
+ if(y<zell_desktop_north(room)||y>(float)ZELL_WORLD_H*.91f)return true;
  if(zell_desktop_blocked(s,x,y))return true;
+ /* The other NPC is a body too. */
+ const zell_byte *other=b==&s->byte?&s->d3:&s->byte;
+ if(other->active&&npc(other)->room==room){
+  float ox=x-other->x,oy=y-other->y;
+  if(ox*ox+oy*oy<ZELL_BYTE_BODY*ZELL_BYTE_BODY)return true;
+ }
+ if(room!=0)return false;
  for(int i=0;i<ZELL_STATIONS;i++){
   if(!(i<6||(i>=32&&i<=41))||!zell_desktop_station_visible(s,i))continue;
   float dx=x-zell_stations[i].x*(float)ZELL_WORLD_W,dy=y-zell_stations[i].y*(float)ZELL_WORLD_H;
@@ -158,26 +200,30 @@ static bool byte_blocked(const zell_scene *s,float x,float y){
  }
  return false;
 }
-static bool kilix_in_way(const zell_scene *s,float x,float y){
+static bool kilix_in_way(const zell_scene *s,const zell_byte *b,float x,float y){
  float dx=x-s->x,dy=y-s->y;
- return s->room==0&&dx*dx+dy*dy<30.f*30.f;
+ return s->room==npc(b)->room&&dx*dx+dy*dy<30.f*30.f;
 }
-bool zell_byte_blocks_kilix(const zell_scene *s,float fromx,float fromy,float x,float y){
- if(!s||s->room!=0||!s->byte.active)return false;
- float dx=x-s->byte.x,dy=y-s->byte.y,ox=fromx-s->byte.x,oy=fromy-s->byte.y;
+static bool npc_blocks(const zell_scene *s,const zell_byte *b,float fromx,float fromy,float x,float y){
+ if(s->room!=npc(b)->room||!b->active)return false;
+ float dx=x-b->x,dy=y-b->y,ox=fromx-b->x,oy=fromy-b->y;
  float d=dx*dx+dy*dy;
  return d<ZELL_BYTE_BODY*ZELL_BYTE_BODY&&d<ox*ox+oy*oy;
 }
-void zell_byte_walk(zell_scene *s){
- zell_byte *b=&s->byte;
+bool zell_byte_blocks_kilix(const zell_scene *s,float fromx,float fromy,float x,float y){
+ if(!s)return false;
+ return npc_blocks(s,&s->byte,fromx,fromy,x,y)||npc_blocks(s,&s->d3,fromx,fromy,x,y);
+}
+void zell_byte_walk(zell_scene *s){zell_npc_walk(s,&s->byte);}
+void zell_npc_walk(zell_scene *s,zell_byte *b){
  if(b->target<0)return;
- const zell_byte_place *p=&zell_byte_places[b->target];
+ const zell_byte_place *p=&npc(b)->places[b->target];
  if(++b->walk_ticks>ZELL_BYTE_WALK_TIMEOUT){b->target=-1;b->step_ticks=0;b->direction=ZELL_DIR_DOWN;return;}
  float speed=ZELL_WALK_SPEED*ZELL_BYTE_SPEED_FACTOR;
  float gx=p->x,gy=p->y;
  /* Detour: up or down to the open row, across, then to the place. Every
   * place has a clear vertical line to that row. */
- if(b->corridor&&fabsf(b->x-p->x)>=.01f){gy=ZELL_BYTE_CORRIDOR_Y;if(fabsf(b->y-gy)>=.01f)gx=b->x;}
+ if(b->corridor&&fabsf(b->x-p->x)>=.01f){gy=npc(b)->corridor_y;if(fabsf(b->y-gy)>=.01f)gx=b->x;}
  float dx=gx-b->x,dy=gy-b->y;
  if(fabsf(p->x-b->x)<.01f&&fabsf(p->y-b->y)<.01f){
   b->x=p->x;b->y=p->y;b->place=b->target;b->target=-1;b->step_ticks=0;b->direction=ZELL_DIR_DOWN;
@@ -192,15 +238,15 @@ void zell_byte_walk(zell_scene *s){
   float nx=b->x+(along_x?step:0.f),ny=b->y+(along_x?0.f:step);
   b->direction=along_x?(step<0?ZELL_DIR_LEFT:ZELL_DIR_RIGHT):(step<0?ZELL_DIR_UP:ZELL_DIR_DOWN);
   /* Kilix has right of way: Byte waits rather than pushes. */
-  if(kilix_in_way(s,nx,ny)){b->step_ticks=0;return;}
-  if(byte_blocked(s,nx,ny))continue;
+  if(kilix_in_way(s,b,nx,ny)){b->step_ticks=0;return;}
+  if(byte_blocked(s,b,nx,ny))continue;
   b->x=nx;b->y=ny;b->step_ticks++;
   return;
  }
  /* On the detour, a blocked vertical leg backs off one step in x. */
  if(b->corridor&&fabsf(p->x-b->x)>=.01f){
   float back=p->x>b->x?-speed:speed;
-  if(!byte_blocked(s,b->x+back,b->y)&&!kilix_in_way(s,b->x+back,b->y)){
+  if(!byte_blocked(s,b,b->x+back,b->y)&&!kilix_in_way(s,b,b->x+back,b->y)){
    b->x+=back;b->direction=back<0?ZELL_DIR_LEFT:ZELL_DIR_RIGHT;b->step_ticks++;return;
   }
  }
@@ -223,8 +269,8 @@ static void brain_dead(zell_byte *b,int64_t now_ms){
  brain_close(b);brain_reap(b);
  if(b->next_wander_ms<now_ms)schedule_wander(b,now_ms);
 }
-static void brain_argv(char *buf,size_t cap,char **argv,int max){
- const char *env=getenv("ZELL_BYTE_BRAIN");
+static void brain_argv(const zell_npc_def *def,char *buf,size_t cap,char **argv,int max){
+ const char *env=getenv(def->brain_env);
  int n=0;
  if(env&&*env){
   snprintf(buf,cap,"%s",env);
@@ -240,17 +286,17 @@ static void brain_argv(char *buf,size_t cap,char **argv,int max){
  exe[len]=0;
  char *slash=strrchr(exe,'/');
  if(slash)*slash=0;else snprintf(exe,sizeof exe,".");
- int w=snprintf(buf,cap,"kilix-npc-llm%cambient%c%s/byte.json",0,0,exe);
+ int w=snprintf(buf,cap,"kilix-npc-llm%cambient%c%s/%s",0,0,exe,def->doc);
  if(w<0||(size_t)w>=cap){buf[0]=0;argv[0]=NULL;return;}
  char *doc=buf+strlen(buf)+1+strlen("ambient")+1;
- if(access(doc,R_OK)!=0)snprintf(doc,cap-(size_t)(doc-buf),"%s/src/byte.json",exe);
+ if(access(doc,R_OK)!=0)snprintf(doc,cap-(size_t)(doc-buf),"%s/src/%s",exe,def->doc);
  argv[0]=buf;argv[1]=buf+strlen(buf)+1;argv[2]=doc;argv[3]=NULL;(void)max;
 }
 static void brain_start(zell_byte *b,int64_t now_ms){
  char buf[4096];char *argv[17];
  int to_child[2],from_child[2];
  b->brain_started=true;
- brain_argv(buf,sizeof buf,argv,17);
+ brain_argv(npc(b),buf,sizeof buf,argv,17);
  if(!argv[0]){brain_dead(b,now_ms);return;}
  if(pipe(to_child)!=0){brain_dead(b,now_ms);return;}
  if(pipe(from_child)!=0){close(to_child[0]);close(to_child[1]);brain_dead(b,now_ms);return;}
@@ -297,21 +343,24 @@ static void brain_pump(zell_byte *b,int64_t now_ms){
  }
 }
 int zell_byte_world_json(const zell_scene *s,int64_t now_ms,char *out,size_t cap){
- const zell_byte *b=&s->byte;
+ return zell_npc_world_json(s,&s->byte,now_ms,out,cap);
+}
+int zell_npc_world_json(const zell_scene *s,const zell_byte *b,int64_t now_ms,char *out,size_t cap){
+ const zell_npc_def *def=npc(b);
  float dx=s->x-b->x,dy=s->y-b->y;
- bool near=s->room==0&&dx*dx+dy*dy<=ZELL_BYTE_NEAR*ZELL_BYTE_NEAR;
+ bool near=s->room==def->room&&dx*dx+dy*dy<=ZELL_BYTE_NEAR*ZELL_BYTE_NEAR;
  int64_t since=b->idle_since_ms>b->speech_until_ms?b->idle_since_ms:b->speech_until_ms;
  double idle=now_ms>since?(double)(now_ms-since)/1000.0:0.0;
- int n=snprintf(out,cap,"{\"type\":\"world\",\"room\":\"cave\",\"at\":\"%s\",\"player\":\"%s\",\"places\":[",
-  b->place>=0?zell_byte_places[b->place].id:"",near?"near":"far");
- for(int i=0;i<ZELL_BYTE_PLACES&&n>0&&(size_t)n<cap;i++)
-  n+=snprintf(out+n,cap-(size_t)n,"%s\"%s\"",i?",":"",zell_byte_places[i].id);
+ int n=snprintf(out,cap,"{\"type\":\"world\",\"room\":\"%s\",\"at\":\"%s\",\"player\":\"%s\",\"places\":[",
+  def->room_id,b->place>=0?def->places[b->place].id:"",near?"near":"far");
+ for(int i=0;i<def->place_count&&n>0&&(size_t)n<cap;i++)
+  n+=snprintf(out+n,cap-(size_t)n,"%s\"%s\"",i?",":"",def->places[i].id);
  if(n>0&&(size_t)n<cap)n+=snprintf(out+n,cap-(size_t)n,"],\"idle_seconds\":%.1f}\n",idle);
  return n>0&&(size_t)n<cap?n:-1;
 }
-static void brain_send_world(zell_scene *s,int64_t now_ms){
- zell_byte *b=&s->byte;char line[512];
- int n=zell_byte_world_json(s,now_ms,line,sizeof line);
+static void brain_send_world(zell_scene *s,zell_byte *b,int64_t now_ms){
+ char line[768];
+ int n=zell_npc_world_json(s,b,now_ms,line,sizeof line);
  b->last_world_ms=now_ms;
  if(n<=0)return;
  ssize_t put=write(b->in_fd,line,(size_t)n);
@@ -327,13 +376,16 @@ static size_t utf8_cut(const char *s,size_t n,size_t max){
  return k;
 }
 int zell_byte_parse_reply(const char *line,char *reply,size_t cap){
+ return zell_npc_parse_reply(line,reply,cap,"logs");
+}
+int zell_npc_parse_reply(const char *line,char *reply,size_t cap,const char *offer){
  if(reply&&cap)reply[0]=0;
- if(!line||!reply||!cap)return ZELL_BYTE_LINE_BAD;
- size_t n=strlen(line);
+ if(!line||!reply||!cap||!offer)return ZELL_BYTE_LINE_BAD;
+ size_t n=strlen(line),on=strlen(offer);
  if(n&&line[n-1]=='\r')n--;
  const char *body;int kind;
  if(n>=4&&!memcmp(line,"say\t",4)){body=line+4;kind=ZELL_BYTE_LINE_SAY;}
- else if(n>=11&&!memcmp(line,"offer\tlogs\t",11)){body=line+11;kind=ZELL_BYTE_LINE_OFFER;}
+ else if(n>=7+on&&!memcmp(line,"offer\t",6)&&!memcmp(line+6,offer,on)&&line[6+on]=='\t'){body=line+7+on;kind=ZELL_BYTE_LINE_OFFER;}
  else return ZELL_BYTE_LINE_BAD;
  size_t len=n-(size_t)(body-line);
  if(memchr(body,'\t',len))return ZELL_BYTE_LINE_BAD;
@@ -616,27 +668,32 @@ void zell_byte_tidy_summary(char *text){
  if(start!=text)memmove(text,start,strlen(start)+1);
 }
 
-bool zell_byte_in_reach(const zell_scene *s){
- if(!s||s->room!=0||!s->byte.active)return false;
- float dx=s->x-s->byte.x,dy=s->y-s->byte.y,d=sqrtf(dx*dx+dy*dy);
+static bool npc_in_reach(const zell_scene *s,const zell_byte *b){
+ if(!s||!b->active||s->room!=npc(b)->room)return false;
+ float dx=s->x-b->x,dy=s->y-b->y,d=sqrtf(dx*dx+dy*dy);
  if(d>ZELL_BYTE_TALK_NEAR)return false;
  int n=zell_desktop_near(s);
  if(n<0)return true;
  float sx=s->x-zell_stations[n].x*(float)ZELL_WORLD_W,sy=s->y-zell_stations[n].y*(float)ZELL_WORLD_H;
  return d<sqrtf(sx*sx+sy*sy);
 }
-static void face_kilix(zell_scene *s){
- zell_byte *b=&s->byte;
+bool zell_byte_in_reach(const zell_scene *s){return s&&npc_in_reach(s,&s->byte);}
+bool zell_d3_in_reach(const zell_scene *s){return s&&npc_in_reach(s,&s->d3);}
+static void face_kilix(zell_scene *s,zell_byte *b){
  float dx=s->x-b->x,dy=s->y-b->y;
  if(fabsf(dx)>fabsf(dy))b->direction=dx<0?ZELL_DIR_LEFT:ZELL_DIR_RIGHT;
  else b->direction=dy<0?ZELL_DIR_UP:ZELL_DIR_DOWN;
 }
-void zell_byte_open(zell_scene *s){
- zell_byte *b=&s->byte;
+static void npc_open(zell_scene *s,zell_byte *b){
  b->talk=ZELL_BYTE_TALK_MENU;b->talk_back=ZELL_BYTE_TALK_MENU;
  b->menu_index=0;b->menu_hold=0;b->scroll=0;
  s->mode=ZELL_MODE_BYTE;s->running=false;s->step=0;s->step_ticks=0;
- b->step_ticks=0;face_kilix(s);
+ b->step_ticks=0;face_kilix(s,b);
+}
+void zell_byte_open(zell_scene *s){npc_open(s,&s->byte);}
+void zell_d3_open(zell_scene *s){npc_open(s,&s->d3);}
+zell_byte *zell_npc_talker(zell_scene *s){
+ return s->d3.talk!=ZELL_BYTE_TALK_NONE?&s->d3:&s->byte;
 }
 
 static void list_stop(zell_byte *b){
@@ -657,34 +714,34 @@ static int talk_rows(const zell_byte *b){
  if(b->talk==ZELL_BYTE_TALK_MENU)return ZELL_BYTE_MENU_ITEMS;
  if(b->talk==ZELL_BYTE_TALK_SOURCES)return b->logs.sources;
  if(b->talk==ZELL_BYTE_TALK_MODELS)return b->logs.models;
+ if(b->talk==ZELL_BYTE_TALK_PONG)return ZELL_D3_MODELS;
  return 0;
 }
 static bool row_ok(const zell_byte *b,int i){
  return b->talk!=ZELL_BYTE_TALK_SOURCES||(i>=0&&i<b->logs.sources&&b->logs.source[i].available);
 }
-static void talk_close(zell_scene *s){
- zell_byte *b=&s->byte;
+static void talk_close(zell_scene *s,zell_byte *b){
  list_stop(b);
  b->talk=ZELL_BYTE_TALK_NONE;
  if(s->mode==ZELL_MODE_BYTE)s->mode=ZELL_MODE_WALK;
  s->menu_hold=0;
 }
-static void talk_escape(zell_scene *s){
- zell_byte *b=&s->byte;
+static void talk_escape(zell_scene *s,zell_byte *b){
  switch(b->talk){
+  case ZELL_BYTE_TALK_PONG:b->talk=b->talk_back;b->menu_index=b->talk==ZELL_BYTE_TALK_MENU?1:0;break;
   case ZELL_BYTE_TALK_ASK:b->talk=ZELL_BYTE_TALK_MENU;b->menu_index=0;break;
   case ZELL_BYTE_TALK_LISTING:case ZELL_BYTE_TALK_SOURCES:
    list_stop(b);b->list_request=false;
    b->talk=b->talk_back;b->menu_index=b->talk==ZELL_BYTE_TALK_MENU?1:0;break;
   case ZELL_BYTE_TALK_MODELS:b->talk=ZELL_BYTE_TALK_SOURCES;b->menu_index=b->source_pick;break;
-  default:talk_close(s);break;
+  default:talk_close(s,b);break;
  }
 }
 void zell_byte_controls(zell_scene *s,const zell_controls *c){
- zell_byte *b=&s->byte;
+ zell_byte *b=zell_npc_talker(s);
  s->running=false;s->step=0;s->step_ticks=0;
- if(b->talk==ZELL_BYTE_TALK_NONE||!b->active){talk_close(s);return;}
- if(c->cancel){talk_escape(s);return;}
+ if(b->talk==ZELL_BYTE_TALK_NONE||!b->active){talk_close(s,b);return;}
+ if(c->cancel){talk_escape(s,b);return;}
  if(b->talk==ZELL_BYTE_TALK_ASK){
   zell_edit_text(b->ask,sizeof b->ask,c->edits);
   if(c->move_y&&b->menu_hold==0){
@@ -710,9 +767,11 @@ void zell_byte_controls(zell_scene *s,const zell_controls *c){
  switch(b->talk){
   case ZELL_BYTE_TALK_MENU:
    if(b->menu_index==0){b->talk=ZELL_BYTE_TALK_ASK;b->ask[0]=0;b->scroll=0;b->menu_hold=0;}
+   else if(b->menu_index==1&&!strcmp(npc(b)->offer,"games")){b->talk_back=ZELL_BYTE_TALK_MENU;b->talk=ZELL_BYTE_TALK_PONG;b->menu_index=0;b->menu_hold=9;}
    else if(b->menu_index==1){b->talk_back=ZELL_BYTE_TALK_MENU;b->talk=ZELL_BYTE_TALK_LISTING;b->list_request=true;}
-   else talk_close(s);
+   else talk_close(s,b);
    break;
+  case ZELL_BYTE_TALK_PONG:b->pong_model=b->menu_index;b->pong_request=true;talk_close(s,b);break;
   case ZELL_BYTE_TALK_SOURCES:b->source_pick=b->menu_index;b->talk=ZELL_BYTE_TALK_MODELS;b->menu_index=0;break;
   case ZELL_BYTE_TALK_MODELS:b->model_pick=b->menu_index;b->summarize_request=true;
    b->talk=ZELL_BYTE_TALK_ASK;b->talk_back=ZELL_BYTE_TALK_MENU;break;
@@ -732,7 +791,9 @@ static void talk_answer(zell_byte *b,const char *reply,int kind,int64_t now_ms){
  b->ask_pending=false;b->answers++;
  talk_show(b,reply[0]?reply:"Hmm.",now_ms);
  if(kind==ZELL_BYTE_LINE_OFFER&&b->talk==ZELL_BYTE_TALK_ASK){
-  b->talk_back=ZELL_BYTE_TALK_ASK;b->talk=ZELL_BYTE_TALK_LISTING;b->list_request=true;
+  b->talk_back=ZELL_BYTE_TALK_ASK;
+  if(!strcmp(npc(b)->offer,"games")){b->talk=ZELL_BYTE_TALK_PONG;b->menu_index=0;b->menu_hold=9;}
+  else {b->talk=ZELL_BYTE_TALK_LISTING;b->list_request=true;}
  }
 }
 static void brain_kill(zell_byte *b,int64_t now_ms){
@@ -857,10 +918,9 @@ static void summarize_pump(zell_byte *b,int64_t now_ms){
  b->scroll=0;
  zell_byte_say(b,ok?ZELL_BYTE_SUMMARY_READY:ZELL_BYTE_SUMMARY_FAILED,now_ms);
 }
-static void talk_update(zell_scene *s,int64_t now_ms){
- zell_byte *b=&s->byte;
+static void talk_update(zell_scene *s,zell_byte *b,int64_t now_ms){
  /* Something else took the screen (a room change, a panel): the talk ends. */
- if(b->talk!=ZELL_BYTE_TALK_NONE&&(s->mode!=ZELL_MODE_BYTE||s->room!=0))talk_close(s);
+ if(b->talk!=ZELL_BYTE_TALK_NONE&&(s->mode!=ZELL_MODE_BYTE||s->room!=npc(b)->room))talk_close(s,b);
  if(b->ask_request){
   b->ask_request=false;
   if(b->summarize_fd>=0){b->ask[0]=0;zell_byte_say(b,"Hang on, I'm in the middle of a summary!",now_ms);}
@@ -877,42 +937,49 @@ static void talk_update(zell_scene *s,int64_t now_ms){
  summarize_pump(b,now_ms);
  for(int i=0;i<4;i++)if(b->list_reap[i]>0&&waitpid(b->list_reap[i],NULL,WNOHANG)!=0)b->list_reap[i]=0;
 }
-void zell_byte_update(zell_scene *s,int64_t now_ms){
- zell_byte *b=&s->byte;
+static void pong_update(zell_scene *s,zell_byte *b,int64_t now_ms);
+static void npc_update(zell_scene *s,zell_byte *b,int64_t now_ms){
  if(!b->active){
   if(b->disabled)return;
-  const char *env=getenv("ZELL_BYTE");
+  const char *env=getenv(npc(b)->enable_env);
   if(env&&(!strcmp(env,"off")||!strcmp(env,"0")||!strcmp(env,"no"))){b->disabled=true;return;}
   zell_byte_reset(b,now_ms);
  }
  if(!b->brain_started)brain_start(b,now_ms);
  brain_pump(b,now_ms);
- talk_update(s,now_ms);
+ talk_update(s,b,now_ms);
+ if(!strcmp(npc(b)->offer,"games"))pong_update(s,b,now_ms);
  if(b->talk!=ZELL_BYTE_TALK_NONE){
   /* Stopped mid-walk, facing Kilix. The walk picks up where it left off. */
-  b->step_ticks=0;face_kilix(s);
+  b->step_ticks=0;face_kilix(s,b);
   if(b->speech[0]&&now_ms>=b->speech_until_ms)b->speech[0]=0;
   b->idle_since_ms=now_ms;
   return;
  }
  bool was_walking=b->target>=0;
- if(s->room==0)zell_byte_walk(s);
+ if(s->room==npc(b)->room)zell_npc_walk(s,b);
  if(was_walking&&b->target<0)b->idle_since_ms=now_ms;
  if(b->speech[0]&&now_ms>=b->speech_until_ms)b->speech[0]=0;
  if(!zell_byte_idle(b,now_ms))return;
  if(b->brain_live&&!b->brain_error){
-  if(now_ms-b->last_world_ms>=ZELL_BYTE_WORLD_GAP_MS)brain_send_world(s,now_ms);
+  if(now_ms-b->last_world_ms>=ZELL_BYTE_WORLD_GAP_MS)brain_send_world(s,b,now_ms);
   return;
  }
  if(now_ms>=b->next_wander_ms){
-  int pick=(int)(next_rand(b)%(ZELL_BYTE_PLACES-1));
+  int pick=(int)(next_rand(b)%(unsigned)(npc(b)->place_count-1));
   if(b->place>=0&&pick>=b->place)pick++;
   zell_byte_go(b,pick);
   schedule_wander(b,now_ms);
  }
 }
+void zell_byte_update(zell_scene *s,int64_t now_ms){npc_update(s,&s->byte,now_ms);}
+void zell_d3_update(zell_scene *s,int64_t now_ms){
+ if(!s->d3.def)s->d3.def=&zell_d3_def;
+ npc_update(s,&s->d3,now_ms);
+}
 void zell_byte_shutdown(zell_byte *b){
  if(b->active)list_stop(b);
+ if(b->pong_pid>0){waitpid(b->pong_pid,NULL,WNOHANG);b->pong_pid=0;}
  for(int i=0;i<4;i++)if(b->list_reap[i]>0){waitpid(b->list_reap[i],NULL,WNOHANG);b->list_reap[i]=0;}
  brain_close(b);
  if(b->pid>0){
@@ -927,18 +994,120 @@ void zell_byte_shutdown(zell_byte *b){
 }
 int zell_byte_art(const zell_byte *b,int tick){
  /* Talking, he turns toward Kilix: the first frame of that walk row. */
+ int walk=npc(b)->art_walk,idle_art=npc(b)->art_idle;
  if(b->talk!=ZELL_BYTE_TALK_NONE&&b->direction!=ZELL_DIR_DOWN){
   int row=b->direction==ZELL_DIR_LEFT?1:b->direction==ZELL_DIR_RIGHT?2:3;
-  return ZELL_ART_GEEK+row*4;
+  return walk+row*4;
  }
  if(b->step_ticks>0){
   int row=b->direction==ZELL_DIR_DOWN?0:b->direction==ZELL_DIR_LEFT?1:b->direction==ZELL_DIR_RIGHT?2:3;
-  return ZELL_ART_GEEK+row*4+((b->step_ticks-1)/8)%4;
+  return walk+row*4+((b->step_ticks-1)/8)%4;
  }
- /* Idle row: neutral, blink, push glasses, talking. */
- if(b->speech[0])return ZELL_ART_GEEK_IDLE+((tick/9)%2?3:0);
+ /* Idle row: neutral, blink, a flourish (Byte's glasses, d3's hype), talking. */
+ if(b->speech[0])return idle_art+((tick/9)%2?3:0);
  int beat=tick%240;
- if(beat<6)return ZELL_ART_GEEK_IDLE+1;
- if(beat>=120&&beat<140&&(tick/240)%3==1)return ZELL_ART_GEEK_IDLE+2;
- return ZELL_ART_GEEK_IDLE;
+ if(beat<6)return idle_art+1;
+ if(beat>=120&&beat<140&&(tick/240)%3==1)return idle_art+2;
+ return idle_art;
+}
+
+/* ---- d3's Pong ---- */
+int zell_d3_pong_argv(int model,char *buf,size_t cap,char **argv,int max){
+ size_t at=0;int n=0;
+ if(model<0||model>=ZELL_D3_MODELS||!buf||!argv||max<1)return -1;
+ argv[0]=NULL;
+ const char *helper=getenv("ZELL_D3_PONG_HELPER");
+ if(helper&&*helper){if(!argv_add(buf,cap,&at,argv,&n,max,helper))return -1;}
+ else {
+  char script[1024];
+  if(!zell_runtime_tool_path(script,sizeof script,"desktop.py"))return -1;
+  if(!argv_add(buf,cap,&at,argv,&n,max,"python3")||!argv_add(buf,cap,&at,argv,&n,max,script))return -1;
+ }
+ if(!argv_add(buf,cap,&at,argv,&n,max,"--d3-pong")||!argv_add(buf,cap,&at,argv,&n,max,zell_d3_models[model]))return -1;
+ return n;
+}
+static void pong_start(zell_byte *b,int64_t now_ms){
+ char buf[2048];char *argv[8];
+ if(b->pong_pid>0){zell_byte_say(b,"Hold up, the table's still setting up!",now_ms);return;}
+ if(zell_d3_pong_argv(b->pong_model,buf,sizeof buf,argv,8)<0){zell_byte_say(b,ZELL_D3_PONG_FAILED,now_ms);return;}
+ pid_t pid=fork();
+ if(pid<0){zell_byte_say(b,ZELL_D3_PONG_FAILED,now_ms);return;}
+ if(pid==0){
+  /* The helper only opens a Kilix tab; its output would land on the pane. */
+  int null=open("/dev/null",O_RDWR);
+  if(null>=0){dup2(null,0);dup2(null,1);dup2(null,2);}
+  for(int fd=3;fd<256;fd++)close(fd);
+  signal(SIGPIPE,SIG_DFL);
+  execvp(argv[0],argv);
+  _exit(127);
+ }
+ b->pong_pid=pid;b->pongs++;
+ zell_byte_say(b,"Setting up the table...",now_ms);
+}
+const char *zell_d3_match_path(void){
+ static char path[400];
+ const char *env=getenv("KILIX_ZELL_STATE"),*home=getenv("GPU_TERMINAL_HOME");int wrote;
+ if(env&&*env)wrote=snprintf(path,sizeof path,"%s/d3-last-match.txt",env);
+ else if(home&&*home)wrote=snprintf(path,sizeof path,"%s/kilix-zell/state/d3-last-match.txt",home);
+ else{home=getenv("HOME");wrote=snprintf(path,sizeof path,"%s/.local/gpu_terminal/kilix-zell/state/d3-last-match.txt",home&&*home?home:".");}
+ return wrote<0||(size_t)wrote>=sizeof path?"d3-last-match.txt":path;
+}
+static bool small_number(const char *s,size_t n,int *out){
+ if(n<1||n>3)return false;
+ int v=0;
+ for(size_t i=0;i<n;i++){if(s[i]<'0'||s[i]>'9')return false;v=v*10+(s[i]-'0');}
+ *out=v;return true;
+}
+bool zell_d3_parse_match(const char *text,char *id,size_t id_cap,char *result,size_t result_cap,int *d3_score,int *player_score){
+ if(!text||!id||!result||!d3_score||!player_score||id_cap<2||result_cap<5)return false;
+ id[0]=result[0]=0;
+ size_t n=strcspn(text,"\n");
+ if(n&&text[n-1]=='\r')n--;
+ const char *t1=memchr(text,'\t',n),*t2=t1?memchr(t1+1,'\t',n-(size_t)(t1+1-text)):NULL;
+ if(!t2)return false;
+ size_t idn=(size_t)(t1-text),rn=(size_t)(t2-t1-1),sn=n-(size_t)(t2+1-text);
+ if(idn==0||idn>=id_cap||idn>40)return false;
+ for(size_t i=0;i<idn;i++)if(!isalnum((unsigned char)text[i])&&text[i]!='-')return false;
+ if(!((rn==3&&!memcmp(t1+1,"win",3))||(rn==4&&!memcmp(t1+1,"loss",4))||(rn==4&&!memcmp(t1+1,"quit",4))))return false;
+ const char *dash=memchr(t2+1,'-',sn);
+ if(!dash||!small_number(t2+1,(size_t)(dash-t2-1),d3_score)||!small_number(dash+1,sn-(size_t)(dash-t2),player_score))return false;
+ memcpy(id,text,idn);id[idn]=0;
+ memcpy(result,t1+1,rn);result[rn]=0;
+ return true;
+}
+void zell_d3_match_line(const char *result,int d3_score,int player_score,char *out,size_t cap){
+ if(!strcmp(result,"win"))snprintf(out,cap,"gg ez! %d-%d me. Run it back?",d3_score,player_score);
+ else if(!strcmp(result,"loss"))snprintf(out,cap,"gg, you got me %d-%d. Clutch. Rematch - I'm locking in.",player_score,d3_score);
+ else snprintf(out,cap,"Rage quit at %d-%d? The table's still warm, come finish it!",player_score,d3_score);
+}
+/* The last match, read when Kilix comes into the room and every few
+ * seconds while he is there. The first read only remembers it. */
+static void match_check(zell_scene *s,zell_byte *b,int64_t now_ms){
+ bool entered=s->room==npc(b)->room&&b->last_room!=s->room;
+ b->last_room=s->room;
+ if(b->match_ready&&s->room!=npc(b)->room)return;
+ if(b->match_ready&&!entered&&now_ms<b->match_check_ms)return;
+ b->match_check_ms=now_ms+ZELL_D3_MATCH_CHECK_MS;
+ char text[256],id[48],result[8];int mine=0,theirs=0;size_t n=0;
+ FILE *f=fopen(zell_d3_match_path(),"r");
+ if(f){n=fread(text,1,sizeof text-1,f);fclose(f);}
+ text[n]=0;
+ bool ok=n>0&&zell_d3_parse_match(text,id,sizeof id,result,sizeof result,&mine,&theirs);
+ if(!b->match_ready){b->match_ready=true;if(ok)snprintf(b->match_seen,sizeof b->match_seen,"%s",id);return;}
+ if(!ok||!strcmp(id,b->match_seen))return;
+ snprintf(b->match_seen,sizeof b->match_seen,"%s",id);
+ char line[160];zell_d3_match_line(result,mine,theirs,line,sizeof line);
+ zell_byte_say(b,line,now_ms);
+}
+static void pong_update(zell_scene *s,zell_byte *b,int64_t now_ms){
+ if(b->pong_request){b->pong_request=false;pong_start(b,now_ms);}
+ if(b->pong_pid>0){
+  int status=0;pid_t done=waitpid(b->pong_pid,&status,WNOHANG);
+  if(done==b->pong_pid||done<0){
+   b->pong_pid=0;
+   int code=done>0&&WIFEXITED(status)?WEXITSTATUS(status):-1;
+   zell_byte_say(b,code==0?ZELL_D3_HYPE:code==3?ZELL_D3_NEEDS_BUILD:ZELL_D3_PONG_FAILED,now_ms);
+  }
+ }
+ match_check(s,b,now_ms);
 }
