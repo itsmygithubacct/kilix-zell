@@ -33,5 +33,12 @@ void zell_campfire_rect(int canvas_w, int canvas_h, int index,
 int zell_service_scroll_limit(const zell_scene *scene);
 /* Rows Byte's last reply scrolls by in the talk panel. */
 int zell_byte_scroll_limit(const zell_scene *scene);
+/* Text columns beside the dialogue portraits. Each is the full column when
+ * the window is too narrow for a portrait. */
+int zell_byte_talk_span(const zell_scene *scene);
+int zell_service_text_span(const zell_scene *scene);
+int zell_desktop_answer_span(int width);
+/* The desktop wizard's answer, beside his portrait. */
+int zell_desktop_answer_scroll_limit(int width, int height, const char *text);
 
 #endif

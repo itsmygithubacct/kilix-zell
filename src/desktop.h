@@ -357,6 +357,27 @@ void zell_workshop_seat_point(float *x,float *y);
 void zell_chess_floor_point(float *x,float *y);
 /* An arcade cabinet's game name, or NULL for any other station. */
 const char *zell_arcade_game(int station);
+/* Dialogue portraits (assets/v0.1.2/portraits), compiled at
+ * ZELL_ART_PORTRAIT + id in this order. */
+enum { ZELL_PORTRAIT_NONE=-1, ZELL_PORTRAIT_WIZARD, ZELL_PORTRAIT_ARCHIVIST, ZELL_PORTRAIT_ADMINISTRATOR,
+       ZELL_PORTRAIT_HOUSEKEEPER, ZELL_PORTRAIT_DJ, ZELL_PORTRAIT_LIBRARIAN, ZELL_PORTRAIT_GIT_WIZARD,
+       ZELL_PORTRAIT_PILOT, ZELL_PORTRAIT_KEY_MASTER, ZELL_PORTRAIT_GATEKEEPER, ZELL_PORTRAIT_SIGNALMAN,
+       ZELL_PORTRAIT_MERCHANT, ZELL_PORTRAIT_HERALD, ZELL_PORTRAIT_SENTINEL, ZELL_PORTRAIT_PORTER,
+       ZELL_PORTRAIT_LAUNDRESS, ZELL_PORTRAIT_TIMEKEEPER, ZELL_PORTRAIT_VAULT_KEEPER, ZELL_PORTRAIT_TINKERER,
+       ZELL_PORTRAIT_BYTE, ZELL_PORTRAIT_D3, ZELL_PORTRAIT_KILIX, ZELL_PORTRAITS };
+#define ZELL_PORTRAIT_SIZE 96      /* panels */
+#define ZELL_PORTRAIT_BUBBLE 44    /* speech bubbles and beside the ask box */
+#define ZELL_PORTRAIT_GAP 14       /* between the frame and the text column */
+#define ZELL_PORTRAIT_MIN_WIDTH 360 /* narrower text areas show no portrait */
+/* The portrait's file id ("git-wizard"), NULL when out of range. */
+const char *zell_portrait_id(int portrait);
+/* The staff member who speaks for a station, or ZELL_PORTRAIT_NONE for
+ * objects (computers, hatches, cabinets, switches, screens, drives). */
+int zell_station_portrait(int station);
+/* How far a text column of this width moves right for a portrait of size
+ * (ZELL_PORTRAIT_SIZE or _BUBBLE): size+GAP, or 0 when the column is under
+ * ZELL_PORTRAIT_MIN_WIDTH or there is no portrait. */
+int zell_portrait_indent(int text_width,int portrait,int size);
 /* Cabinet configuration from arcade-cabinets.txt (written by desktop.py):
  * lines "left|middle|right<TAB>game-id<TAB>Title". A missing, unknown or
  * malformed line keeps that cabinet's default. */

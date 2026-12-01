@@ -151,6 +151,29 @@ bool zell_desktop_station_visible(const zell_scene *s,int station){
   (s->room==5&&(station==ZELL_CHESS_STOOL||station==ZELL_ARCADE_SETUP||zell_arcade_game(station)))||
   (s->room==7&&station==ZELL_BONSAI_COMPUTER);
 }
+static const char *const portrait_ids[ZELL_PORTRAITS]={
+ "wizard","archivist","administrator","housekeeper","dj","librarian","git-wizard","pilot",
+ "key-master","gatekeeper","signalman","merchant","herald","sentinel","porter","laundress",
+ "timekeeper","vault-keeper","tinkerer","byte","d3","kilix"};
+const char *zell_portrait_id(int portrait){return portrait>=0&&portrait<ZELL_PORTRAITS?portrait_ids[portrait]:NULL;}
+int zell_station_portrait(int station){
+ /* The cave's first six, then the staff drawn from the 0.1.1 sheets: the
+  * civic sheet's rows are gatekeeper, signalman, merchant, herald, sentinel;
+  * the craft sheet's porter, laundress, timekeeper, vault keeper, tinkerer. */
+ static const signed char staff[42]={
+  ZELL_PORTRAIT_WIZARD,ZELL_PORTRAIT_ARCHIVIST,ZELL_PORTRAIT_ADMINISTRATOR,ZELL_PORTRAIT_HOUSEKEEPER,
+  ZELL_PORTRAIT_DJ,ZELL_PORTRAIT_LIBRARIAN,
+  -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+  ZELL_PORTRAIT_GIT_WIZARD,ZELL_PORTRAIT_PILOT,ZELL_PORTRAIT_KEY_MASTER,
+  ZELL_PORTRAIT_GATEKEEPER,ZELL_PORTRAIT_SIGNALMAN,ZELL_PORTRAIT_PORTER,ZELL_PORTRAIT_LAUNDRESS,
+  ZELL_PORTRAIT_MERCHANT,ZELL_PORTRAIT_HERALD,ZELL_PORTRAIT_TIMEKEEPER,ZELL_PORTRAIT_SENTINEL,
+  ZELL_PORTRAIT_VAULT_KEEPER,ZELL_PORTRAIT_TINKERER};
+ return station>=0&&station<42?staff[station]:ZELL_PORTRAIT_NONE;
+}
+int zell_portrait_indent(int text_width,int portrait,int size){
+ if(portrait<0||portrait>=ZELL_PORTRAITS||text_width<ZELL_PORTRAIT_MIN_WIDTH)return 0;
+ return size+ZELL_PORTRAIT_GAP;
+}
 /* The cabinets' painted bodies, measured from the room art, and their
  * default games. The Arcade setup screen can give each another game. */
 static const struct { int station; zell_rect body; const char *slot,*game; } arcades[ZELL_ARCADES]={

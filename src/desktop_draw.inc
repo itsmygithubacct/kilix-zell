@@ -15,6 +15,29 @@ static void desktop_art(sr_canvas *c,int id,int x,int foot,int height){
  const zell_art *a=zell_art_get(id);if(!a)return;sr_canvas src;sr_canvas_wrap(&src,a->pixels,a->width,a->height);
  int width=height*a->width/a->height;sr_blit_scaled(c,&src,x-width/2,foot-height,width,height,1.0f);
 }
+/* A dialogue portrait in a bronze frame, top left at (x,y). With a name
+ * the frame gets a plate under it; the plate adds ZELL_PORTRAIT_PLATE. */
+#define ZELL_PORTRAIT_PLATE 22
+static void desktop_portrait(sr_canvas *c,int portrait,int x,int y,int size,const char *name){
+ const zell_art *a=zell_art_get(ZELL_ART_PORTRAIT+portrait);
+ if(portrait<0||portrait>=ZELL_PORTRAITS||!a)return;
+ sr_fill_rect(c,(float)(x-3),(float)(y-3),(float)(size+6),(float)(size+6),0x2a1d0cu,1);
+ sr_canvas src;sr_canvas_wrap(&src,a->pixels,a->width,a->height);
+ sr_blit_scaled(c,&src,x,y,size,size,1.0f);
+ sr_stroke_rect(c,(float)(x-3),(float)(y-3),(float)(size+6),(float)(size+6),2,0xc9a25au,1);
+ sr_stroke_rect(c,(float)(x-1),(float)(y-1),(float)(size+2),(float)(size+2),1,0x6b4e22u,1);
+ if(!name||!*name)return;
+ int w=sr_text_width_in(SR_FONT_FIXED_8X16,name,1);
+ sr_fill_rect(c,(float)(x-3),(float)(y+size+4),(float)(size+6),18,0x2a1d0cu,1);
+ sr_stroke_rect(c,(float)(x-3),(float)(y+size+4),(float)(size+6),18,1,0xc9a25au,1);
+ if(w<=size)sr_text(c,(float)(x+(size-w)/2),(float)(y+size+5),name,0xf0d69bu,1,1);
+}
+static const char *portrait_name(int portrait){
+ static const char *const names[ZELL_PORTRAITS]={"Wizard","Archivist","Administrator","Housekeeper","DJ","Librarian",
+  "Git Wizard","Pilot","Key Master","Gatekeeper","Signalman","Merchant","Herald","Sentinel","Porter","Laundress",
+  "Timekeeper","Vault Keeper","Tinkerer","Byte","d3","Kilix"};
+ return portrait>=0&&portrait<ZELL_PORTRAITS?names[portrait]:"";
+}
 /* Draw one cutout mirrored left to right. The mirrored copy is built once. */
 static void desktop_art_mirrored(sr_canvas *c,int id,int x,int foot,int height){
  static uint32_t *pixels;static int cached=-1;
@@ -492,6 +515,7 @@ static void desktop_cave(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
  * flips under his feet when there is no room above. */
 static void desktop_byte_bubble(const zell_scene *s,const zell_byte *b,sr_canvas *c,int cx,int cy){
  if(!desktop_npc_shown(s,b)||!b->speech[0])return;
+ int portrait=b==&s->d3?ZELL_PORTRAIT_D3:ZELL_PORTRAIT_BYTE,face=ZELL_PORTRAIT_BUBBLE+8;
  float vx0,vy0,vx1,vy1;
  zell_screen_to_world(s,0.f,(float)ZELL_ROOM_HUD_BOTTOM,&vx0,&vy0);
  zell_screen_to_world(s,(float)s->width,(float)(s->height-ZELL_ROOM_STATUS_STRIP),&vx1,&vy1);
@@ -501,7 +525,9 @@ static void desktop_byte_bubble(const zell_scene *s,const zell_byte *b,sr_canvas
  if(vx1>(float)c->w)vx1=(float)c->w;
  if(vy1>(float)c->h)vy1=(float)c->h;
  int span=208;
- if(vx1-vx0-24<(float)span)span=(int)(vx1-vx0)-24;
+ if(vx1-vx0-24.f-(float)face<(float)span)span=(int)(vx1-vx0)-24-face;
+ /* A cramped view keeps the text and drops the face. */
+ if(span<48){face=0;span=208;if(vx1-vx0-24<(float)span)span=(int)(vx1-vx0)-24;}
  if(span<48)return;
  char lines[8][96];int rows=0,widest=0;
  const char *cursor=b->speech;
@@ -513,7 +539,8 @@ static void desktop_byte_bubble(const zell_scene *s,const zell_byte *b,sr_canvas
  if(!rows)return;
  if(cursor&&*cursor&&rows==8){size_t n=strlen(lines[7]);if(n>3)memcpy(lines[7]+n-3,"...",3);}
  int line_h=sr_font_height(SR_FONT_FIXED_8X16)+2;
- int bw=widest+16,bh=rows*line_h+10;
+ int bw=widest+16+face,bh=rows*line_h+10;
+ if(face&&bh<ZELL_PORTRAIT_BUBBLE+10)bh=ZELL_PORTRAIT_BUBBLE+10;
  int hx=(int)b->x-cx,foot=(int)b->y-cy,head=foot-112;
  int bx=hx-bw/2,by=head-12-bh;bool below=false;
  if((float)by<vy0){by=foot+12;below=true;}
@@ -526,7 +553,12 @@ static void desktop_byte_bubble(const zell_scene *s,const zell_byte *b,sr_canvas
  sr_stroke_rect(c,(float)bx,(float)by,(float)bw,(float)bh,2,0x1d2a30u,1);
  if(below)sr_fill_rect(c,(float)(tail-4),(float)(by-6),8,6,0xf6f1e3u,.96f);
  else sr_fill_rect(c,(float)(tail-4),(float)(by+bh),8,6,0xf6f1e3u,.96f);
- for(int r=0;r<rows;r++)sr_text(c,(float)(bx+8),(float)(by+5+r*line_h),lines[r],0x1d2a30u,1,1);
+ if(face){
+  const zell_art *a=zell_art_get(ZELL_ART_PORTRAIT+portrait);
+  if(a){sr_canvas src;sr_canvas_wrap(&src,a->pixels,a->width,a->height);sr_blit_scaled(c,&src,bx+5,by+5,ZELL_PORTRAIT_BUBBLE,ZELL_PORTRAIT_BUBBLE,1.0f);}
+  sr_stroke_rect(c,(float)(bx+4),(float)(by+4),(float)(ZELL_PORTRAIT_BUBBLE+2),(float)(ZELL_PORTRAIT_BUBBLE+2),1,0xa07c3au,1);
+ }
+ for(int r=0;r<rows;r++)sr_text(c,(float)(bx+8+face),(float)(by+5+r*line_h),lines[r],0x1d2a30u,1,1);
 }
 static int desktop_view_identity(const zell_scene *s){
  float x,y;
@@ -872,10 +904,17 @@ static void desktop_panel(const zell_scene *s,sr_canvas *c){
  int width=c->w-48;if(width>640)width=640;int x=(c->w-width)/2;
  int rows=(c->h-150)/26;if(rows<1)rows=1;if(rows>count)rows=count;
  int first=s->menu_index>=rows?s->menu_index-rows+1:0;
- int height=88+rows*26;int y=(c->h-height)/2;
+ int height=88+rows*26;
+ /* The staff member speaks from a framed portrait at the left. */
+ int portrait=launch?ZELL_PORTRAIT_NONE:zell_station_portrait(s->station);
+ int ind=c->h>=220?zell_portrait_indent(width-36,portrait,ZELL_PORTRAIT_SIZE):0;
+ if(ind&&height<ZELL_PORTRAIT_SIZE+ZELL_PORTRAIT_PLATE+36)height=ZELL_PORTRAIT_SIZE+ZELL_PORTRAIT_PLATE+36;
+ int y=(c->h-height)/2;
  sr_fill_rect(c,0,30,(float)c->w,(float)(c->h-60),0x061017u,.68f);
  sr_fill_rect(c,(float)x,(float)y,(float)width,(float)height,0x10232cu,.98f);
  sr_stroke_rect(c,(float)x,(float)y,(float)width,(float)height,1,0x5b9989u,1);
+ if(ind)desktop_portrait(c,portrait,x+16,y+16,ZELL_PORTRAIT_SIZE,portrait_name(portrait));
+ x+=ind;width-=ind;
  desktop_text(c,x+18,y+14,launch?"ZELL / STATIONS AND ACTIONS":zell_stations[s->station].name,0xf0d69bu,width-36);
  char warning[120];snprintf(warning,sizeof warning,"OS upgrade overdue: health %d%%. Choose Update OS.",s->hp);
  desktop_text(c,x+18,y+36,(!launch&&s->station==2&&s->hp>=0&&s->hp<100)?warning:launch?(s->launcher_query[0]?s->launcher_query:"Type to search every action in every room"):zell_stations[s->station].role,0x89aaa9u,width-36);
@@ -887,32 +926,46 @@ static void desktop_panel(const zell_scene *s,sr_canvas *c){
  desktop_text(c,x+18,y+height-25,width<400?"Enter open | Esc back":"Up/Down choose  Enter open  Esc back",0x89aaa9u,width-36);
 }
 
+/* Kilix types into the ask box beside his own small portrait. Returns the
+ * box's left edge; *y is moved down so the portrait fits above the next row. */
+static int desktop_kilix_ask(sr_canvas *c,int left,int width,int *y){
+ if(c->h<300||!zell_portrait_indent(width,ZELL_PORTRAIT_KILIX,ZELL_PORTRAIT_BUBBLE))return left;
+ desktop_portrait(c,ZELL_PORTRAIT_KILIX,left+3,*y-4,ZELL_PORTRAIT_BUBBLE,NULL);
+ *y+=7;
+ return left+ZELL_PORTRAIT_BUBBLE+ZELL_PORTRAIT_GAP;
+}
 static void desktop_dialogue(const zell_scene *s,sr_canvas *c) {
  int left=20,top=44,width=c->w-40;
  sr_fill_rect(c,8,36,(float)(c->w-16),(float)(c->h-72),0x10232cu,.98f);
+ int wizard=c->h>=260?zell_portrait_indent(width,ZELL_PORTRAIT_WIZARD,ZELL_PORTRAIT_SIZE):0;
  if(s->mode==ZELL_MODE_ANSWER){
   int y,rows,span;answer_layout(c->w,c->h-42,&y,&rows,&span);y=72;
-  desktop_text(c,left,top,s->answerer,0xf0d69bu,width);
-  draw_wrapped(c,left,y,span,s->answer,0xe3efe8u,s->answer_scroll,rows);
+  span=zell_desktop_answer_span(c->w);
+  if(!wizard)span=c->w-40<8?8:c->w-40;
+  if(wizard)desktop_portrait(c,ZELL_PORTRAIT_WIZARD,left+3,y+3,ZELL_PORTRAIT_SIZE,"Wizard");
+  desktop_text(c,left+wizard,top,s->answerer,0xf0d69bu,width-wizard);
+  draw_wrapped(c,left+wizard,y,span,s->answer,0xe3efe8u,s->answer_scroll,rows);
   desktop_text(c,left,c->h-54,"Up/Down scroll | Enter close",0x89aaa9u,width);
   return;
  }
  if(s->mode==ZELL_MODE_WAIT){
-  desktop_text(c,left,top,"The wizard is thinking...",0xf0d69bu,width);
-  desktop_text(c,left,top+26,s->answerer,0x9edecbu,width);
+  if(wizard)desktop_portrait(c,ZELL_PORTRAIT_WIZARD,left+3,top+3,ZELL_PORTRAIT_SIZE,"Wizard");
+  desktop_text(c,left+wizard,top,"The wizard is thinking...",0xf0d69bu,width-wizard);
+  desktop_text(c,left+wizard,top+26,s->answerer,0x9edecbu,width-wizard);
   desktop_text(c,left,c->h-54,"Esc cancels the question",0x89aaa9u,width);
   return;
  }
  desktop_text(c,left,top,"WIZARD / ASK",0xf0d69bu,width);
- int visible=(width-16)/8;if(visible<1)visible=1;
+ int field_y=top+24,field_x=desktop_kilix_ask(c,left,width,&field_y),field_w=width-(field_x-left);
+ int visible=(field_w-16)/8;if(visible<1)visible=1;
  int offset=s->question_len>visible?s->question_len-visible:0;
- input_field(c,left,top+24,width,s->question+offset,s->question_len-offset);
+ input_field(c,field_x,field_y,field_w,s->question+offset,s->question_len-offset);
  if(s->mode==ZELL_MODE_QUESTION){
-  int count=zell_scene_choice_rows(s)+1;
-  int rows=(c->h-154)/22;if(rows<1)rows=1;if(rows>count)rows=count;
+  int count=zell_scene_choice_rows(s)+1,below=field_y-top-24+56+(field_x>left?8:0);
+  int rows=(c->h-154-(below-56))/22;if(rows<1)rows=1;if(rows>count)rows=count;
   int first=s->menu_index>=rows?s->menu_index-rows+1:0;
   for(int r=0;r<rows;r++){
-   int i=first+r,y=top+56+r*22;
+   int i=first+r,y=top+below+r*22;
    if(i==s->menu_index)sr_fill_rect(c,(float)(left-4),(float)(y-2),(float)(width+8),21,0x254b50u,1);
    const char *label=i==count-1?(s->history_on?"History [ON] - toggle":"History [OFF] - toggle"):zell_scene_choice(s,i);
    desktop_text(c,left,y,label,i==s->menu_index?0xf5dda7u:0xc7d8dau,width);
@@ -922,13 +975,23 @@ static void desktop_dialogue(const zell_scene *s,sr_canvas *c) {
 }
 
 /* Byte's talk panel: the wizard's ask box, then his reply below it. */
-static void byte_talk_layout(int w,int h,int *y,int *rows,int *span){
+/* The reply sits right of the speaker's portrait when the panel is wide
+ * enough; *indent is where its column starts. */
+static void byte_talk_layout(int w,int h,int portrait,int *y,int *rows,int *span,int *indent){
  int line=sr_font_height(SR_FONT_FIXED_8X16)+2;
- *y=44+60;*span=w-40;if(*span<8)*span=8;
+ int column=w-40;
+ int ind=h>=300?zell_portrait_indent(column,portrait,ZELL_PORTRAIT_SIZE):0;
+ *y=44+60+(ind?12:0);*span=column-ind;if(*span<8)*span=8;
  *rows=line>0?(h-58-*y)/line:1;if(*rows<1)*rows=1;
+ if(indent)*indent=ind;
+}
+static int talker_portrait(const zell_scene *s,const zell_byte *b){return b==&s->d3?ZELL_PORTRAIT_D3:ZELL_PORTRAIT_BYTE;}
+int zell_byte_talk_span(const zell_scene *s){
+ int y,rows,span;byte_talk_layout(s->width,s->height,talker_portrait(s,zell_npc_talker((zell_scene *)s)),&y,&rows,&span,NULL);
+ return span;
 }
 int zell_byte_scroll_limit(const zell_scene *s){
- int y,rows,span;byte_talk_layout(s->width,s->height,&y,&rows,&span);
+ int y,rows,span;byte_talk_layout(s->width,s->height,talker_portrait(s,zell_npc_talker((zell_scene *)s)),&y,&rows,&span,NULL);
  int total=wrap_count(zell_npc_talker((zell_scene *)s)->reply,span);
  return total>rows?total-rows:0;
 }
@@ -941,16 +1004,19 @@ static void desktop_byte_talk(const zell_scene *s,sr_canvas *c){
  int left=20,top=44,width=c->w-40;
  sr_fill_rect(c,8,36,(float)(c->w-16),(float)(c->h-72),0x10232cu,.98f);
  desktop_text(c,left,top,heading,0xf0d69bu,width);
- int len=(int)strlen(b->ask),visible=(width-16)/8;if(visible<1)visible=1;
+ int y,rows,span,ind;byte_talk_layout(c->w,c->h,talker_portrait(s,b),&y,&rows,&span,&ind);
+ int field_y=top+24,field_x=ind?desktop_kilix_ask(c,left,width,&field_y):left,field_w=width-(field_x-left);
+ int len=(int)strlen(b->ask),visible=(field_w-16)/8;if(visible<1)visible=1;
  int offset=len>visible?len-visible:0;
- input_field(c,left,top+24,width,b->ask+offset,len-offset);
- int y,rows,span;byte_talk_layout(c->w,c->h,&y,&rows,&span);
- if(b->ask_pending)desktop_text(c,left,y,thinking,0x9edecbu,width);
- else if(b->summarize_fd>=0&&!b->reply[0])desktop_text(c,left,y,"Byte is summarizing...",0x9edecbu,width);
+ input_field(c,field_x,field_y,field_w,b->ask+offset,len-offset);
+ if(ind)desktop_portrait(c,talker_portrait(s,b),left+3,y+3,ZELL_PORTRAIT_SIZE,def->name);
+ int tx=left+ind,tw=width-ind;
+ if(b->ask_pending)desktop_text(c,tx,y,thinking,0x9edecbu,tw);
+ else if(b->summarize_fd>=0&&!b->reply[0])desktop_text(c,tx,y,"Byte is summarizing...",0x9edecbu,tw);
  else if(b->reply[0]){
   int limit=zell_byte_scroll_limit(s),skip=b->scroll>limit?limit:b->scroll;
-  draw_wrapped(c,left,y,span,b->reply,0xe3efe8u,skip,rows);
- }else desktop_text(c,left,y,def->ask_hint,0x89aaa9u,width);
+  draw_wrapped(c,tx,y,span,b->reply,0xe3efe8u,skip,rows);
+ }else desktop_text(c,tx,y,def->ask_hint,0x89aaa9u,tw);
  desktop_text(c,left,c->h-54,b->summarize_fd>=0?"Summarizing... | Up/Down scroll | Esc back":
               width<400?"Enter ask | Esc back":"Enter ask | Up/Down scroll | Esc back",0x89aaa9u,width);
 }
@@ -971,10 +1037,16 @@ static void desktop_byte_panel(const zell_scene *s,sr_canvas *c){
  int width=c->w-48;if(width>640)width=640;int x=(c->w-width)/2;
  int rows=(c->h-150)/26;if(rows<1)rows=1;if(rows>count)rows=count;
  int first=b->menu_index>=rows?b->menu_index-rows+1:0;
- int height=88+(rows?rows:1)*26;int y=(c->h-height)/2;
+ int height=88+(rows?rows:1)*26;
+ int portrait=talker_portrait(s,b);
+ int ind=c->h>=220?zell_portrait_indent(width-36,portrait,ZELL_PORTRAIT_SIZE):0;
+ if(ind&&height<ZELL_PORTRAIT_SIZE+ZELL_PORTRAIT_PLATE+36)height=ZELL_PORTRAIT_SIZE+ZELL_PORTRAIT_PLATE+36;
+ int y=(c->h-height)/2;
  sr_fill_rect(c,0,30,(float)c->w,(float)(c->h-60),0x061017u,.68f);
  sr_fill_rect(c,(float)x,(float)y,(float)width,(float)height,0x10232cu,.98f);
  sr_stroke_rect(c,(float)x,(float)y,(float)width,(float)height,1,0x5b9989u,1);
+ if(ind)desktop_portrait(c,portrait,x+16,y+16,ZELL_PORTRAIT_SIZE,def->name);
+ x+=ind;width-=ind;
  desktop_text(c,x+18,y+14,title,0xf0d69bu,width-36);
  desktop_text(c,x+18,y+36,line,0x89aaa9u,width-36);
  if(!count)desktop_label(c,c->w/2,y+66,"Working...",0xb9f8dbu);
@@ -1052,6 +1124,11 @@ static void desktop_service(const zell_scene *s,sr_canvas *c){
  sr_fill_rect(c,0,30,(float)c->w,(float)(c->h-60),0x061017u,.58f);
  sr_fill_rect(c,(float)x,36,(float)width,(float)(c->h-72),0x10232cu,.98f);
  sr_stroke_rect(c,(float)x,36,(float)width,(float)(c->h-72),1,0x5b9989u,1);
+ /* A station with staff: the speaker's portrait, and every line right of it. */
+ int portrait=zell_station_portrait(s->station);
+ int ind=zell_portrait_indent(width-24,portrait,ZELL_PORTRAIT_SIZE);
+ if(ind)desktop_portrait(c,portrait,x+15,top+3,ZELL_PORTRAIT_SIZE,portrait_name(portrait));
+ x+=ind;width-=ind;
  desktop_text(c,x+12,top,zell_stations[s->station].name,0xf0d69bu,width-24);
  if(s->service_phase==2){
   desktop_text(c,x+12,top+24,s->service_title,0x9edecbu,width-24);

@@ -565,7 +565,7 @@ static void test_d3_places_and_walk(void){
  scene.d3.step_ticks=0;
  CHECK(zell_byte_art(&scene.d3,30)==ZELL_ART_GAMER_IDLE);
  CHECK(zell_art_get(ZELL_ART_GAMER)&&zell_art_get(ZELL_ART_GAMER_IDLE+3)&&zell_art_get(ZELL_ART_GAMER)->height==112);
- CHECK(ZELL_ART_COUNT==ZELL_ART_GAMER+20);
+ CHECK(ZELL_ART_PORTRAIT==ZELL_ART_GAMER+20);
 }
 static void test_d3_rooms(void){
  setenv("ZELL_D3_BRAIN","/bin/false",1);setenv("ZELL_BYTE_BRAIN","/bin/false",1);

@@ -62,7 +62,17 @@ SHEETS = (
     # d3, the Game Room's extreme gamer: the same 5x4 layout as Byte, his
     # idle row neutral, blink, hype and talking.
     ('gamer', [112] * 20),
+    # Dialogue portraits, 256x256 sources compiled to 96 px squares. Panels
+    # draw them at 96, speech bubbles scale them to 44. PORTRAITS fixes the order.
+    ('portraits', [96] * 22),
 )
+
+PORTRAIT_ASSETS = ROOT / 'assets/v0.1.2/portraits'
+# The order of ZELL_PORTRAIT_* in src/desktop.h.
+PORTRAITS = ('wizard', 'archivist', 'administrator', 'housekeeper', 'dj', 'librarian',
+             'git-wizard', 'pilot', 'key-master', 'gatekeeper', 'signalman', 'merchant',
+             'herald', 'sentinel', 'porter', 'laundress', 'timekeeper', 'vault-keeper',
+             'tinkerer', 'byte', 'd3', 'kilix')
 
 # Width in world pixels. Each Vault or Workshop entry gives the limits of its
 # painted stairwell and the outline of the opening in its original floor frame.
@@ -251,7 +261,19 @@ def load_images():
         (2 * desks.width // 4, 0, 3 * desks.width // 4, desks.height // 2)))))
     images.extend(staff_rows('geek.png'))
     images.extend(staff_rows('gamer.png'))
+    images.extend(portrait(name) for name in PORTRAITS)
     return images
+
+
+def portrait(name):
+    """One square dialogue portrait. Any square PNG works, so a replaced file
+    only needs to keep its name."""
+    image = Image.open(PORTRAIT_ASSETS / (name + '.png')).convert('RGBA')
+    if image.width != image.height:
+        side = min(image.size)
+        left, top = (image.width - side) // 2, (image.height - side) // 2
+        image = image.crop((left, top, left + side, top + side))
+    return image
 
 
 def staff_rows(name):

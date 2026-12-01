@@ -648,8 +648,8 @@ bool zell_scene_tick(zell_scene *scene, const zell_controls *controls)
         return end_tick(scene);
     }
     if (scene->mode == ZELL_MODE_ANSWER) {
-        int limit = zell_answer_scroll_limit(scene->width, scene->height - (scene->desktop ? 42 : 0),
-                                             scene->answer);
+        int limit = scene->desktop ? zell_desktop_answer_scroll_limit(scene->width, scene->height - 42, scene->answer)
+                                   : zell_answer_scroll_limit(scene->width, scene->height, scene->answer);
 
         if (scene->answer_scroll > limit) {
             scene->answer_scroll = limit;

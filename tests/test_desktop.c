@@ -1,4 +1,5 @@
 #include "desktop.h"
+#include "byte.h"
 #include "desktop_assets.h"
 #include "draw.h"
 #ifdef ZELL_RENDER_NEURONTE
@@ -1356,6 +1357,48 @@ static void test_game_room_games(void){
     zell_controls up={.move_y=-1};
     for(int i=0;i<30;i++)zell_scene_tick(&s,&up);
     assert(s.y<=392.f);
+}
+/* Dialogue portraits: staff stations speak with their own face, objects with none. */
+static void test_portraits(void){
+    for(int i=0;i<ZELL_STATIONS;i++){
+        bool staff=i<6||(i>=29&&i<=41);
+        int p=zell_station_portrait(i);
+        if(!staff){assert(p==ZELL_PORTRAIT_NONE);continue;}
+        assert(p>=0&&p<ZELL_PORTRAITS);
+        char slug[64];zell_byte_slug(zell_stations[i].name,slug,sizeof slug);
+        if(strcmp(slug,zell_portrait_id(p))){fprintf(stderr,"station %d %s -> %s\n",i,slug,zell_portrait_id(p));assert(0);}
+    }
+    assert(zell_station_portrait(-1)==ZELL_PORTRAIT_NONE&&zell_station_portrait(ZELL_STATIONS)==ZELL_PORTRAIT_NONE);
+    assert(!strcmp(zell_portrait_id(ZELL_PORTRAIT_BYTE),"byte")&&!strcmp(zell_portrait_id(ZELL_PORTRAIT_D3),"d3"));
+    assert(!strcmp(zell_portrait_id(ZELL_PORTRAIT_KILIX),"kilix")&&!zell_portrait_id(ZELL_PORTRAITS)&&!zell_portrait_id(-1));
+    for(int p=0;p<ZELL_PORTRAITS;p++){
+        const zell_art *a=zell_art_get(ZELL_ART_PORTRAIT+p);
+        assert(a&&a->width==ZELL_PORTRAIT_SIZE&&a->height==ZELL_PORTRAIT_SIZE);
+        /* Opaque backgrounds: no portrait is a cutout. */
+        assert((a->pixels[0]>>24)==255u&&(a->pixels[ZELL_PORTRAIT_SIZE*ZELL_PORTRAIT_SIZE-1]>>24)==255u);
+    }
+    assert(ZELL_ART_COUNT==ZELL_ART_PORTRAIT+ZELL_PORTRAITS);
+    /* Layout: the text column gives way to the portrait, not in narrow windows. */
+    assert(zell_portrait_indent(500,ZELL_PORTRAIT_WIZARD,ZELL_PORTRAIT_SIZE)==ZELL_PORTRAIT_SIZE+ZELL_PORTRAIT_GAP);
+    assert(zell_portrait_indent(500,ZELL_PORTRAIT_KILIX,ZELL_PORTRAIT_BUBBLE)==ZELL_PORTRAIT_BUBBLE+ZELL_PORTRAIT_GAP);
+    assert(zell_portrait_indent(ZELL_PORTRAIT_MIN_WIDTH-1,ZELL_PORTRAIT_WIZARD,ZELL_PORTRAIT_SIZE)==0);
+    assert(zell_portrait_indent(500,ZELL_PORTRAIT_NONE,ZELL_PORTRAIT_SIZE)==0);
+    int indent=ZELL_PORTRAIT_SIZE+ZELL_PORTRAIT_GAP;
+    assert(zell_desktop_answer_span(960)==920-indent&&zell_desktop_answer_span(320)==280);
+    zell_scene s;
+    zell_scene_init(&s,960,600);zell_desktop_init(&s);
+    assert(zell_byte_talk_span(&s)==920-indent);
+    s.station=0;assert(zell_service_text_span(&s)==900-24-indent);
+    s.station=12;assert(zell_service_text_span(&s)==900-24);           /* the shell switch: an object */
+    s.station=ZELL_COMMAND_COMPUTER;assert(zell_service_text_span(&s)==900-24);
+    zell_scene_resize(&s,320,240);
+    assert(zell_byte_talk_span(&s)==280);
+    s.station=0;assert(zell_service_text_span(&s)==288-24);
+    /* A long answer needs more scrolling beside the portrait than without it. */
+    char answer[4000];answer[0]=0;
+    for(int i=0;i<60;i++)strcat(answer,"The wizard says a fairly long sentence here. ");
+    assert(zell_desktop_answer_scroll_limit(960,558,answer)>zell_answer_scroll_limit(960,558,answer));
+    assert(zell_desktop_answer_scroll_limit(320,198,answer)==zell_answer_scroll_limit(320,198,answer));
 }
 /* The Arcade setup wall screen and the cabinet configuration it writes. */
 static void test_arcade_setup(void){
@@ -4554,6 +4597,7 @@ int main(void) {
     test_four_rooms();
     test_game_room_games();
     test_arcade_setup();
+    test_portraits();
     test_meditation_bonsai_computer();
     test_game_room();
     test_fleet_board();

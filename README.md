@@ -238,6 +238,23 @@ through the same match path.
 - `make install` puts `src/d3.json` beside `zell-neuronte`, like `byte.json`.
 - Launch with d3 playing: `ZELL_PONG=/path/to/kilix-games/kilix-pong/kilix-pong ./zell-neuronte`.
 
+## Dialogue portraits
+
+Like an old RPG, whoever speaks is shown left of the text. The 22 portraits
+in `assets/v0.1.2/portraits/` are compiled by `tools/compile_desktop.py` as
+96 px squares (`ZELL_ART_PORTRAIT`); replacing a PNG and rerunning the
+compiler is enough. A framed portrait with a name plate sits left of:
+
+- Byte's and d3's menus and talk panels, and their speech bubbles (44 px);
+- every staff station's action menu and station window (the wizard,
+  archivist, administrator, housekeeper, DJ, librarian, Git Wizard, Pilot,
+  Key Master and the civic and craft staff), and the wizard's answer;
+- the ask boxes, where Kilix's own 44 px portrait sits beside the input.
+
+Objects (computers, hatches, cabinets, switches, screens, drive bins) have
+none. Text areas narrower than 360 px, and short windows, drop the portrait
+and keep the full text column.
+
 ## Tests and artwork
 
 Sibling libraries: `kitty-framebuffer`, `kitty-input`, `soft-raster`, and

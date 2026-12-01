@@ -33,7 +33,9 @@ enum {
   * hype and talking. */
  ZELL_ART_GAMER=ZELL_ART_GEEK+20,
  ZELL_ART_GAMER_IDLE=ZELL_ART_GAMER+16,
- ZELL_ART_COUNT=ZELL_ART_GAMER+20
+ /* Dialogue portraits, 96 px squares in ZELL_PORTRAIT_* order. */
+ ZELL_ART_PORTRAIT=ZELL_ART_GAMER+20,
+ ZELL_ART_COUNT=ZELL_ART_PORTRAIT+22
 };
 /* Premultiplied ARGB, already filtered to the fixed world display size. */
 typedef struct { int width, height; uint32_t *pixels; } zell_art;

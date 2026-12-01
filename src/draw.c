@@ -1,4 +1,5 @@
 #include "draw.h"
+#include "desktop.h"
 #include "room.h"
 #include "sprites.h"
 
@@ -151,12 +152,36 @@ int zell_answer_scroll_limit(int width, int height, const char *text)
     return total - rows;
 }
 
-int zell_service_scroll_limit(const zell_scene *s)
+int zell_service_text_span(const zell_scene *s)
 {
     int width=s->width-32;if(width>900)width=900;if(width<64)width=64;
+    int column=width-24;
+    return column-zell_portrait_indent(column,zell_station_portrait(s->station),ZELL_PORTRAIT_SIZE);
+}
+
+int zell_service_scroll_limit(const zell_scene *s)
+{
     int reserved=s->service_phase==1?100:32;
     int rows=(s->height-44-44-28-reserved)/18;if(rows<1)rows=1;
-    int total=wrap_count(s->service_text,width-24);
+    int total=wrap_count(s->service_text,zell_service_text_span(s));
+    return total>rows?total-rows:0;
+}
+
+int zell_desktop_answer_span(int width)
+{
+    int span=8;
+    answer_layout(width,240,NULL,NULL,&span);
+    span-=zell_portrait_indent(span,ZELL_PORTRAIT_WIZARD,ZELL_PORTRAIT_SIZE);
+    return span<8?8:span;
+}
+
+int zell_desktop_answer_scroll_limit(int width, int height, const char *text)
+{
+    int rows=1;
+    if(width<1)width=1;
+    if(height<1)height=1;
+    answer_layout(width,height,NULL,&rows,NULL);
+    int total=wrap_count(text,zell_desktop_answer_span(width));
     return total>rows?total-rows:0;
 }
 
