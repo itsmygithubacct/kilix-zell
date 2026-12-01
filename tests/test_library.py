@@ -8,6 +8,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 import desktop
 import zell_library as local
+import zell_reader
 
 import package_runtime
 
@@ -107,5 +108,160 @@ class LibraryTests(unittest.TestCase):
         result=subprocess.run([str(Path(__file__).resolve().parents[1]/'bin/zell')],capture_output=True,text=True,env=env)
         self.assertEqual(result.returncode,0)
         self.assertEqual(result.stdout.strip(),'neuronte')
+
+
+class FakeUI:
+    """Just enough of desktop for the reader: menus answer from a script."""
+    def __init__(self, base, answers=()):
+        self.BASE = Path(base)
+        self.zell_library = local
+        self.answers = list(answers)
+        self.tabs, self.pages, self.menus, self.runs, self.opened = [], [], [], [], []
+
+    def state_read(self, name, default):
+        return desktop.json.loads((self.BASE/name).read_text()) if (self.BASE/name).exists() else default
+
+    def state_write(self, name, value):
+        self.BASE.mkdir(parents=True, exist_ok=True)
+        (self.BASE/name).write_text(desktop.json.dumps(value))
+
+    def choose(self, title, entries):
+        self.menus.append((title, entries))
+        return self.answers.pop(0) if self.answers else None
+
+    def open_tab(self, argv, title=None):
+        self.tabs.append((argv, title))
+
+    def page_text(self, text):
+        self.pages.append(text)
+
+    def run(self, argv, pause=True):
+        self.runs.append(argv)
+
+    def open_file(self, path):
+        self.opened.append(path)
+
+    def library(self, action, path=None):
+        self.runs.append(['library', action, str(path)])
+
+
+class ReaderTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.viewer = self.root/'kilix-pdf-viewer'
+        self.viewer.write_text('#!/bin/sh\n')
+        self.viewer.chmod(0o700)
+        self.env = patch.dict(os.environ, {'KILIX_PDF_VIEWER': str(self.viewer)})
+        self.env.start()
+        self.book = self.root/'docs/A_Book.pdf'
+        self.book.parent.mkdir()
+        self.book.write_bytes(b'%PDF-1.4')
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def test_pdf_opens_in_kilix_pdf_and_resumes(self):
+        ui = FakeUI(self.root/'state')
+        self.assertEqual(zell_reader.open_document(ui, self.book), 'opened')
+        argv, title = ui.tabs[-1]
+        page_file = Path(argv[argv.index('--save-page')+1])
+        self.assertEqual((argv[0], argv[-2:], title), (str(self.viewer), ['--', str(self.book)], 'Library / A_Book'))
+        self.assertNotIn('--page', argv)
+        page_file.write_text('37\n')
+        zell_reader.open_document(ui, self.book)
+        self.assertEqual(ui.tabs[-1][0][1:3], ['--page', '37'])
+        zell_reader.open_document(ui, self.book, from_start=True)
+        self.assertNotIn('--page', ui.tabs[-1][0])
+        self.assertEqual(zell_reader.describe(ui.BASE, self.book), 'A Book · PDF · page 37')
+
+    def test_recent_and_continue(self):
+        ui = FakeUI(self.root/'state')
+        other = self.book.with_name('Other.pdf')
+        other.write_bytes(b'%PDF')
+        zell_reader.open_document(ui, self.book)
+        zell_reader.open_document(ui, other)
+        library = local.Library(ui, 'documents')
+        self.assertEqual(library.data['recent'], [str(other), str(self.book)])
+        self.assertIn(str(other), library.data['files'])
+        zell_reader.continue_reading(ui)
+        self.assertEqual(ui.tabs[-1][0][-1], str(other))
+        other.unlink()
+        self.assertEqual(zell_reader.recent(ui, local.Library(ui, 'documents')), [str(self.book)])
+
+    def test_hub_offers_continue_reading_first(self):
+        ui = FakeUI(self.root/'state')
+        zell_reader.open_document(ui, self.book)
+        ui.answers = [None]
+        local.hub(ui, 'documents')
+        self.assertEqual(ui.menus[-1][1][0], ('Continue reading: A Book · PDF', 'continue'))
+
+    def test_document_menu_actions(self):
+        ui = FakeUI(self.root/'state', ['markdown'])
+        zell_reader.document_menu(ui, local.Library(ui, 'documents'), str(self.book))
+        self.assertEqual(ui.runs[-1], ['kilix', 'app', 'run', 'kilix-pdf-conversion', '--', str(self.book)])
+        self.assertEqual([v for _, v in ui.menus[-1][1]], ['open', 'markdown', 'ocr', 'where', 'remove'])
+        zell_reader.reading_dir(ui.BASE).mkdir(parents=True, exist_ok=True)
+        (zell_reader.reading_dir(ui.BASE)/(zell_reader.key(self.book)+'.page')).write_text('4')
+        ui.answers = ['start']
+        zell_reader.document_menu(ui, local.Library(ui, 'documents'), str(self.book))
+        self.assertEqual(ui.menus[-1][1][0][0], 'Continue reading at page 4')
+        self.assertNotIn('--page', ui.tabs[-1][0])
+
+    def test_other_formats_convert_once_then_open(self):
+        ui = FakeUI(self.root/'state')
+        epub = self.book.with_name('Novel.epub')
+        epub.write_bytes(b'PK')
+        calls = []
+
+        def run(argv, **kw):
+            calls.append(argv)
+            Path(argv[-1]).write_bytes(b'%PDF')
+            return subprocess.CompletedProcess(argv, 0, '', '')
+        which = lambda name: '/usr/bin/'+name if name == 'ebook-convert' else None
+        with patch.object(zell_reader.shutil, 'which', which), patch.object(zell_reader.subprocess, 'run', run):
+            self.assertEqual(zell_reader.open_document(ui, epub), 'opened')
+            zell_reader.open_document(ui, epub)
+        self.assertEqual(len(calls), 1)
+        opened = Path(ui.tabs[-1][0][-1])
+        self.assertEqual((opened.parent.name, opened.suffix), ('library-pdf', '.pdf'))
+        # The page is kept against the original, not the cached PDF.
+        self.assertIn(zell_reader.key(epub), ui.tabs[-1][0][ui.tabs[-1][0].index('--save-page')+1])
+
+    def test_no_converter_offers_the_desktop_app(self):
+        ui = FakeUI(self.root/'state', ['xdg'])
+        doc = self.book.with_name('Report.docx')
+        doc.write_bytes(b'PK')
+        with patch.object(zell_reader.shutil, 'which', lambda name: None):
+            self.assertEqual(zell_reader.open_document(ui, doc), 'unconverted')
+        self.assertIn('No converter for Word files', ui.pages[-1])
+        self.assertEqual(ui.runs[-1], ['xdg-open', str(doc)])
+
+    def test_text_keeps_the_preview(self):
+        ui = FakeUI(self.root/'state')
+        note = self.book.with_name('notes.md')
+        note.write_text('# hi')
+        zell_reader.open_document(ui, note)
+        self.assertEqual((ui.opened, ui.tabs), ([note], []))
+
+    def test_viewer_lookup(self):
+        self.assertEqual(zell_reader.viewer(lambda n: None, {'KILIX_PDF_VIEWER': str(self.viewer)}), ([str(self.viewer)], True))
+        self.assertEqual(zell_reader.viewer(lambda n: '/bin/'+n if n == 'kilix-pdf-viewer' else None, {}),
+                         (['/bin/kilix-pdf-viewer'], True))
+        self.assertEqual(zell_reader.viewer(lambda n: '/bin/kilix' if n == 'kilix' else None, {}),
+                         (['kilix', 'app', 'run', 'kilix-pdf', '--'], False))
+        self.assertEqual(zell_reader.viewer(lambda n: None, {}), (None, False))
+
+    def test_catalog_viewer_gets_no_page_options(self):
+        ui = FakeUI(self.root/'state')
+        with patch.object(zell_reader, 'viewer', lambda: (['kilix', 'app', 'run', 'kilix-pdf', '--'], False)):
+            zell_reader.open_document(ui, self.book)
+        self.assertEqual(ui.tabs[-1][0], ['kilix', 'app', 'run', 'kilix-pdf', '--', str(self.book)])
+
+    def test_station_actions_match_the_menu(self):
+        source = (Path(__file__).resolve().parents[1]/'src/desktop.c').read_text()
+        row = next(line for line in source.splitlines() if line.lstrip().startswith('{"Continue reading"'))
+        self.assertEqual(row.count('","')+1, len(desktop.LIBRARY_ACTIONS))
 
 if __name__=='__main__':unittest.main()

@@ -593,3 +593,26 @@ Automatic local-model routing uses installed supported model IDs. The current
 runtime's Qwen 0.8B fallback is `qwen-0.8b-no-loop-02`; the retired stock 0.8B
 alias is not selected. An installed 4B model remains available when that
 fallback is absent. Install additional models through the Kilix model wizard.
+
+## The Librarian
+
+The Librarian's first action is **Continue reading**: the document you read
+last, at the page where you stopped. **Books and documents library** opens
+the hub, which also leads with Continue reading and a **Recently read** list;
+browsing shows each document as title, type and saved page, and the folder.
+Choosing one offers Read (or Continue reading at page N and Read from the
+first page), Convert to Markdown and a searchable OCR copy for PDFs, Read
+aloud for text, Show location and Remove.
+
+Documents open in kilix-pdf in a new Kilix tab. Zell looks for the viewer in
+`KILIX_PDF_VIEWER`, then `kilix-pdf-viewer` on `PATH`, then the catalog app
+(`kilix app run kilix-pdf`, which opens without page memory). kilix-pdf
+records the page you quit on with `--save-page` under
+`state/reading/`, and the next open passes `--page`. EPUB, MOBI, AZW3,
+Word, ODT, RTF and HTML files are converted to a cached PDF under
+`state/library-pdf/` with calibre's `ebook-convert`, LibreOffice or pandoc,
+and DjVu with `ddjvu`; the cache is rebuilt when the original changes, and
+your place is kept against the original. Without a converter the Librarian
+says which to install and offers the desktop application. Text and Markdown
+keep the quick preview.
+

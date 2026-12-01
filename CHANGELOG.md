@@ -4,6 +4,10 @@
 
 These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 
+- The Librarian opens documents in kilix-pdf, where you stopped: Continue
+  reading, Recently read, browse labels with type and page, and a per-document
+  menu. Other formats are converted to a cached PDF first. `KILIX_PDF_VIEWER`
+  names the viewer and is carried into new tabs.
 - Talk to Byte: press Enter beside him for Talk, Summarize a log, or Never mind. He stops and faces Kilix while you talk, answers typed questions in his speech bubble and a scrollable panel, and says when his brain is offline. Summarize a log lists the log sources and models from `kilix-npc-llm logs list` without pausing the cave, then runs the summary you pick in a new Kilix tab. `ZELL_BYTE_LOGS` sets the logs command.
 - Stop Kilix at the rocks and lanterns around the Game Room floor. The stairs between them stay open.
 - Draw the Game Room's chess table, stools, pool table and pinball over Kilix only when he stands behind them. The left stool's front leg now stands behind the rock instead of on it.

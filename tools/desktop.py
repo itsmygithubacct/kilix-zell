@@ -20,6 +20,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import zell_media
 import zell_library
+import zell_reader
 import zell_vitals
 import zell_debug
 import fcntl
@@ -54,7 +55,7 @@ def state_read(name, default):
 # The renderer paths zell-neuronte resolved at start. A new Kilix tab does not
 # inherit this process's environment, so without them the tab's Neuronte shell
 # fell back to a default checkout that may not exist.
-TAB_ENVIRONMENT=('ZELL_NEURONTE_WEIGHTS','ZELL_NEURONTE_LIBRARY','KILIX_ZELL_NEURONTE_DISPLAY',
+TAB_ENVIRONMENT=('KILIX_PDF_VIEWER','ZELL_NEURONTE_WEIGHTS','ZELL_NEURONTE_LIBRARY','KILIX_ZELL_NEURONTE_DISPLAY',
                  'NEURONTE_HOME','KILIX_ZELL_STATE','GPU_TERMINAL_HOME')
 
 def tab_environment():
@@ -340,14 +341,25 @@ def find_file():
         for name in files:
             if query in name.casefold():results.append((str(Path(directory)/name),Path(directory)/name))
         if len(results)>=1000:break
-    open_file(choose('Matching files (up to 1000)',results[:1000]))
+    picked=choose('Matching files (up to 1000)',results[:1000])
+    if picked is None:return
+    if picked.suffix.lower() in zell_library.KINDS['documents']:return zell_reader.open_document(sys.modules[__name__],picked)
+    open_file(picked)
 
-def library(action):
-    if action==0:return zell_library.hub(sys.modules[__name__],'documents')
-    if action==7:return zell_library.guide(sys.modules[__name__],'documents')
-    if action==1:return find_file()
-    if action==5:return run(['kilix','app','run','kilix-pdf-conversion'])
-    p=file_pick(Path.home())
+# The Librarian's actions, in the order desktop.c lists them.
+LIBRARY_ACTIONS=('continue','library','recent','find','ocr-image','ocr-pdf','speak','convert','audiobook','help')
+
+def library(action, path=None):
+    ui=sys.modules[__name__]
+    name=LIBRARY_ACTIONS[action] if isinstance(action,int) and 0<=action<len(LIBRARY_ACTIONS) else action
+    if name=='continue':return zell_reader.continue_reading(ui)
+    if name=='library':return zell_library.hub(ui,'documents')
+    if name=='recent':return zell_reader.recently_read(ui)
+    if name=='help':return zell_library.guide(ui,'documents')
+    if name=='find':return find_file()
+    if name=='convert':return run(['kilix','app','run','kilix-pdf-conversion'])
+    action={'ocr-image':2,'ocr-pdf':3,'speak':4,'audiobook':6}.get(name,action)
+    p=Path(path) if path else file_pick(Path.home())
     if not p:return
     if action==2:return run(['kilix','app','run','kilix-pdf-conversion','--','ocr',str(p)])
     if action==3:
