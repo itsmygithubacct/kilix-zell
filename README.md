@@ -24,6 +24,22 @@ published revision. Otherwise it downloads and builds that revision in the
 user cache. An existing build can be used offline. Set `PUZZLLM_ROOT` to the
 game's source directory to play a specific local checkout. [PuzzLLM source](https://github.com/itsmygithubacct/kilix-games/tree/work/puzzllm/puzzllm)
 
+## Game Room
+
+Hop up onto the right stool at the chess table to play Chess Bash. The three
+arcade cabinets on the back wall play Terminal Lander (left), PuzzLLM
+(middle) and Bashed Earth (right) by default; press Enter in front of one or
+click it. Catalog games open through `kilix games play` in a new tab.
+
+The small **Arcade setup** screen on the wall right of the cabinets, under the
+pool lamp, chooses what each cabinet plays. Stand at the pool table's west end
+and press Enter, or click the screen. Pick a cabinet, then any game that is on
+in `kilix games list`, or PuzzLLM; *Restore the default games* undoes it. The
+choice is saved as `arcade-cabinets.json` in the Zell state directory, and the
+room's labels read the titles from `arcade-cabinets.txt` beside it when you
+enter the room or leave the screen. A missing or malformed entry keeps that
+cabinet's default.
+
 ## Start
 
 ```sh

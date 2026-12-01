@@ -85,7 +85,10 @@ const zell_station zell_stations[ZELL_STATIONS]={
  {"Lander cabinet","Play Terminal Lander",547.f/ZELL_WORLD_W,392.f/ZELL_WORLD_H,-1},
  {"Tanks cabinet","Play Bashed Earth",993.f/ZELL_WORLD_W,392.f/ZELL_WORLD_H,-1},
  /* The floor in front of the Meditation room's desk computer. */
- {"Bonsai computer","Generate images with Bonsai Image",(float)ZELL_BONSAI_DESK_X/ZELL_WORLD_W,716.f/ZELL_WORLD_H,-1}
+ {"Bonsai computer","Generate images with Bonsai Image",(float)ZELL_BONSAI_DESK_X/ZELL_WORLD_W,716.f/ZELL_WORLD_H,-1},
+ /* The Game Room's wall screen is drawn over the room; its point is the
+  * floor at the pool table's west end, clear of the right cabinet's. */
+ {"Arcade setup","Choose the game each arcade cabinet plays",1040.f/ZELL_WORLD_W,480.f/ZELL_WORLD_H,-1}
 };
 static const char *const actions[ZELL_STATIONS][17]={
  {"Ask the wizard","First-run tour of Zell",NULL},
@@ -122,14 +125,16 @@ static const char *const actions[ZELL_STATIONS][17]={
  [ZELL_PUZZLLM_ARCADE]={"Play PuzzLLM",NULL},
  [ZELL_LANDER_ARCADE]={"Play Terminal Lander",NULL},
  [ZELL_TANKS_ARCADE]={"Play Bashed Earth",NULL},
- [ZELL_BONSAI_COMPUTER]={"Open Bonsai Image Generation",NULL}
+ [ZELL_BONSAI_COMPUTER]={"Open Bonsai Image Generation",NULL},
+ [ZELL_ARCADE_SETUP]={"Choose each cabinet's game",NULL}
 };
+static const char *action_text(int station,int index);
 int zell_desktop_actions(int station){int n=0;
  if(station<0||station>=ZELL_STATIONS)return 0;
  while(n<16&&actions[station][n])n++;
  return n;}
-const char *zell_desktop_action(int station,int index){return index>=0&&index<zell_desktop_actions(station)?actions[station][index]:"";}
-void zell_desktop_start(zell_scene *s){zell_desktop_init(s);zell_desktop_enter_hall(s);}
+const char *zell_desktop_action(int station,int index){return index>=0&&index<zell_desktop_actions(station)?action_text(station,index):"";}
+void zell_desktop_start(zell_scene *s){zell_desktop_init(s);zell_desktop_enter_hall(s);zell_arcade_config_load();}
 void zell_desktop_enter_hall(zell_scene *s){s->room=0;s->x=(float)ZELL_WORLD_W*.50f;s->y=(float)ZELL_WORLD_H*ZELL_HALL_ENTRY_Y;s->direction=ZELL_DIR_UP;s->step=0;s->step_ticks=0;}
 void zell_desktop_init(zell_scene *s){s->desktop=true;s->x=(float)ZELL_WORLD_W*.51f;s->y=(float)ZELL_WORLD_H*.48f;s->station=0;s->desktop_launch=false;s->hp=100;s->max_hp=100;s->stamina=100;s->mana=-1;s->update_age_days=-1;s->mana_age=-1;s->os_health=-1;s->dirty_files=0;}
 bool zell_desktop_station_visible(const zell_scene *s,int station){
@@ -143,18 +148,70 @@ bool zell_desktop_station_visible(const zell_scene *s,int station){
  /* The Sentinel keeps the Vault with its keeper; the Signalman and the
   * Merchant work in the Workshop. */
  return (s->room==3&&(station==40||station==39))||(s->room==4&&(station==41||station==33||station==36||station==ZELL_WORKSHOP_COMPUTER||station==ZELL_PUZZLLM_HATCH))||
-  (s->room==5&&(station==ZELL_CHESS_STOOL||zell_arcade_game(station)))||
+  (s->room==5&&(station==ZELL_CHESS_STOOL||station==ZELL_ARCADE_SETUP||zell_arcade_game(station)))||
   (s->room==7&&station==ZELL_BONSAI_COMPUTER);
 }
-/* The cabinets' painted bodies, measured from the room art. */
-static const struct { int station; zell_rect body; const char *game; } arcades[]={
- {ZELL_LANDER_ARCADE, {467,110,160,264},"Terminal Lander"},
- {ZELL_PUZZLLM_ARCADE,{688,84,164,292}, "PuzzLLM"},
- {ZELL_TANKS_ARCADE,  {913,110,160,264},"Bashed Earth"}
+/* The cabinets' painted bodies, measured from the room art, and their
+ * default games. The Arcade setup screen can give each another game. */
+static const struct { int station; zell_rect body; const char *slot,*game; } arcades[ZELL_ARCADES]={
+ {ZELL_LANDER_ARCADE, {467,110,160,264},"left",  "Terminal Lander"},
+ {ZELL_PUZZLLM_ARCADE,{688,84,164,292}, "middle","PuzzLLM"},
+ {ZELL_TANKS_ARCADE,  {913,110,160,264},"right", "Bashed Earth"}
 };
+static char arcade_title[ZELL_ARCADES][ZELL_ARCADE_TITLE_MAX];
+static char arcade_play[ZELL_ARCADES][ZELL_ARCADE_TITLE_MAX+8];
 const char *zell_arcade_game(int station){
- for(size_t i=0;i<sizeof arcades/sizeof arcades[0];i++)if(arcades[i].station==station)return arcades[i].game;
+ for(size_t i=0;i<ZELL_ARCADES;i++)
+  if(arcades[i].station==station)return arcade_title[i][0]?arcade_title[i]:arcades[i].game;
  return NULL;
+}
+static const char *action_text(int station,int index){
+ for(size_t i=0;i<ZELL_ARCADES;i++)
+  if(arcades[i].station==station&&index==0){
+   snprintf(arcade_play[i],sizeof arcade_play[i],"Play %s",zell_arcade_game(station));
+   return arcade_play[i];
+  }
+ return actions[station][index];
+}
+/* A game id is a catalog slug; a title is printable ASCII that fits. */
+static bool arcade_id_ok(const char *s,size_t n){
+ if(n==0||n>40)return false;
+ for(size_t i=0;i<n;i++)if(!(islower((unsigned char)s[i])||isdigit((unsigned char)s[i])||(s[i]=='-'&&i>0)))return false;
+ return true;
+}
+void zell_arcade_config_parse(const char *text){
+ memset(arcade_title,0,sizeof arcade_title);
+ for(const char *line=text;line&&*line;){
+  const char *end=strchr(line,'\n');size_t n=end?(size_t)(end-line):strlen(line);
+  const char *tab1=memchr(line,'\t',n),*tab2=tab1?memchr(tab1+1,'\t',n-(size_t)(tab1+1-line)):NULL;
+  if(tab2){
+   size_t slot_n=(size_t)(tab1-line),id_n=(size_t)(tab2-tab1-1),title_n=n-(size_t)(tab2+1-line);
+   if(title_n&&tab2[title_n]=='\r')title_n--;
+   bool ok=arcade_id_ok(tab1+1,id_n)&&title_n>0&&title_n<ZELL_ARCADE_TITLE_MAX&&tab2[1]!=' ';
+   for(size_t i=0;ok&&i<title_n;i++)if(tab2[1+i]<0x20||tab2[1+i]>0x7e)ok=false;
+   for(size_t i=0;ok&&i<ZELL_ARCADES;i++)
+    if(strlen(arcades[i].slot)==slot_n&&!strncmp(arcades[i].slot,line,slot_n)){
+     memcpy(arcade_title[i],tab2+1,title_n);arcade_title[i][title_n]=0;
+    }
+  }
+  line=end?end+1:NULL;
+ }
+}
+const char *zell_arcade_config_path(void){
+ static char path[400];
+ const char *env=getenv("KILIX_ZELL_STATE"),*home=getenv("GPU_TERMINAL_HOME");int wrote;
+ if(env&&*env)wrote=snprintf(path,sizeof path,"%s/arcade-cabinets.txt",env);
+ else if(home&&*home)wrote=snprintf(path,sizeof path,"%s/kilix-zell/state/arcade-cabinets.txt",home);
+ else{home=getenv("HOME");wrote=snprintf(path,sizeof path,"%s/.local/gpu_terminal/kilix-zell/state/arcade-cabinets.txt",home&&*home?home:".");}
+ return wrote<0||(size_t)wrote>=sizeof path?"arcade-cabinets.txt":path;
+}
+/* A few hundred bytes from local state: cheap enough on room entry and
+ * when a station helper exits. Anything larger is not ours. */
+void zell_arcade_config_load(void){
+ char text[1024];size_t n=0;
+ FILE *f=fopen(zell_arcade_config_path(),"r");
+ if(f){n=fread(text,1,sizeof text-1,f);if(!feof(f))n=0;fclose(f);}
+ text[n]=0;zell_arcade_config_parse(text);
 }
 /* The Bonsai computer's drawn desk, at its compiled size. */
 zell_rect zell_bonsai_desk_rect(void){
@@ -172,7 +229,7 @@ static int launcher_entry(const zell_scene *s,int index,int *action){
   if(search&&s->room==2&&station==28)continue;
   if(!search){if(!zell_desktop_station_visible(s,station)||zell_desktop_actions(station)==0)continue;if(count++==index){if(action)*action=-1;return station;}continue;}
   for(int a=0;a<zell_desktop_actions(station);a++){
-   if(!contains_folded(zell_stations[station].name,s->launcher_query)&&!contains_folded(actions[station][a],s->launcher_query))continue;
+   if(!contains_folded(zell_stations[station].name,s->launcher_query)&&!contains_folded(action_text(station,a),s->launcher_query))continue;
    if(count++==index){if(action)*action=a;return station;}
   }
  }
@@ -189,7 +246,7 @@ void zell_desktop_launcher_label(const zell_scene *s,int index,char *text,size_t
  int action=-1,station=launcher_entry(s,index,&action);
  if(station<0){snprintf(text,capacity,"No matching actions");return;}
  if(action<0)snprintf(text,capacity,"%s",zell_stations[station].name);
- else snprintf(text,capacity,"%s / %s",zell_stations[station].name,actions[station][action]);
+ else snprintf(text,capacity,"%s / %s",zell_stations[station].name,action_text(station,action));
 }
 float zell_desktop_speed_factor(const zell_scene *s){
  int reserve=s->hp<0?100:s->hp;
@@ -534,7 +591,7 @@ static void open_station(zell_scene *s,int n){
  if(n==ZELL_WORKSHOP_COMPUTER){workshop_begin_hop(s);return;}
  /* The launcher's search finds the stool from any room. */
  if(n==ZELL_CHESS_STOOL){
-  if(s->room!=5){s->room=5;s->seated=false;s->seat_ticks=0;}
+  if(s->room!=5){s->room=5;s->seated=false;s->seat_ticks=0;zell_arcade_config_load();}
   workshop_begin_hop(s);return;
  }
  s->running=false;s->station=n;s->menu_index=0;s->menu_hold=0;
@@ -544,6 +601,7 @@ static void open_station(zell_scene *s,int n){
    int hatch=s->room>=1&&s->room<=ZELL_DOWNSTAIRS_ROOMS?zell_cave_hatches[s->room].station:ZELL_COMMAND_HATCH;
    s->room=0;s->x=zell_stations[hatch].x*ZELL_WORLD_W;s->y=zell_stations[hatch].y*ZELL_WORLD_H+50;
   }else{s->room=room;s->x=ZELL_WORLD_W*.50f;s->y=room==1?ZELL_COMMAND_LANDING_Y:ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y;}
+  if(s->room==5)zell_arcade_config_load();
   /* The glass waits for a new confirmed read. The toggle does not guess. */
   if(s->room==1){s->coding_yolo_ready=false;s->coding_yolo_refresh=true;}
   s->mode=ZELL_MODE_WALK;s->step_ticks=0;s->desktop_launch=false;
@@ -552,7 +610,7 @@ static void open_station(zell_scene *s,int n){
  if(n==10){s->voice_on=!s->voice_on;s->voice_changed=true;s->mode=ZELL_MODE_WALK;}
  else if(n==44){s->dictation_on=!s->dictation_on;s->dictation_changed=true;s->mode=ZELL_MODE_WALK;}
  else if(n==ZELL_FLOOR_PANEL){s->mode=ZELL_MODE_WALK;s->desktop_launch=false;}
- else {s->mode=ZELL_MODE_DESK;if(n==12||(n>=15&&n<=31)||(n>=45&&n<=47)||n==ZELL_COMMAND_COMPUTER||n==ZELL_PUZZLLM_HATCH||zell_arcade_game(n)||n==ZELL_BONSAI_COMPUTER)s->desktop_launch=true;}}
+ else {s->mode=ZELL_MODE_DESK;if(n==12||(n>=15&&n<=31)||(n>=45&&n<=47)||n==ZELL_COMMAND_COMPUTER||n==ZELL_PUZZLLM_HATCH||zell_arcade_game(n)||n==ZELL_BONSAI_COMPUTER||n==ZELL_ARCADE_SETUP)s->desktop_launch=true;}}
 #include "desktop_collide.inc"
 int zell_desktop_tick(zell_scene *s,const zell_controls *c){
  if(!s->desktop)return 0;
@@ -622,7 +680,7 @@ int zell_desktop_tick(zell_scene *s,const zell_controls *c){
      if(zell_desktop_blocked(s,s->x,s->y)||zell_byte_blocks_kilix(s,oldx,oldy,s->x,s->y)){s->x=oldx;s->y=oldy;}
     }
     for(int i=0;i<ZELL_STATIONS;i++){
-     if(!zell_desktop_station_visible(s,i)||i==28||i==ZELL_WORKSHOP_COMPUTER||i==ZELL_PUZZLLM_HATCH||i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER)continue;
+     if(!zell_desktop_station_visible(s,i)||i==28||i==ZELL_WORKSHOP_COMPUTER||i==ZELL_PUZZLLM_HATCH||i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_ARCADE_SETUP)continue;
      /* The wall and floor panels already contributed their rectangles.
       * Only the Command Center staff need a separate body check. */
      if(s->room==1&&(i<29||i>31))continue;
@@ -974,6 +1032,8 @@ bool zell_desktop_click(zell_scene *s){
   int station=rect_holds(&stool,ix,iy)?ZELL_CHESS_STOOL:-1;
   for(size_t i=0;i<sizeof arcades/sizeof arcades[0]&&station<0;i++)
    if(rect_holds(&arcades[i].body,ix,iy))station=arcades[i].station;
+  const zell_rect setup={ZELL_ARCADE_SETUP_X,ZELL_ARCADE_SETUP_Y,ZELL_ARCADE_SETUP_W,ZELL_ARCADE_SETUP_H};
+  if(station<0&&rect_holds(&setup,ix,iy))station=ZELL_ARCADE_SETUP;
   if(station>=0){s->mouse_click=false;open_station(s,station);return true;}
  }
  if(s->room==7){

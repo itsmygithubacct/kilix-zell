@@ -295,11 +295,37 @@ static void desktop_zoom(const zell_scene *s,sr_canvas *c){
   sr_text(c,x+18,y+h-30*(float)scale,line,0x85f7b2u,(float)scale,1);
  }
 }
+/* The Game Room's small wall screen: a dark bronze-rimmed bezel, a glowing
+ * teal face with its caption and three cabinet marks, and a slow scanline. */
+static void desktop_arcade_setup(const zell_scene *s,sr_canvas *c,int cx,int cy,bool selected){
+ float x=(float)(ZELL_ARCADE_SETUP_X-cx),y=(float)(ZELL_ARCADE_SETUP_Y-cy),w=ZELL_ARCADE_SETUP_W,h=ZELL_ARCADE_SETUP_H;
+ sr_fill_rect(c,x+3,y+4,w,h,0x050a0cu,.45f);
+ sr_fill_rect(c,x,y,w,h,0x14110du,1);
+ sr_stroke_rect(c,x,y,w,h,2,selected?0xe9d49fu:0x8a6a3au,1);
+ float sx=x+5,sy=y+5,sw=w-10,sh=h-10;
+ float pulse=.75f+.25f*sinf((float)s->flame_tick*.06f);
+ sr_fill_rect(c,sx,sy,sw,sh,0x0b2f2bu,1);
+ sr_fill_rect(c,sx,sy,sw,sh,0x2fd6b0u,.10f*pulse);
+ sr_text(c,sx+(sw-48)/2,sy+1,"ARCADE",0x9ff7d8u,.95f,1);
+ sr_text(c,sx+(sw-40)/2,sy+16,"SETUP",0x9ff7d8u,.95f,1);
+ for(int k=0;k<3;k++)sr_fill_rect(c,sx+sw/2-17+(float)k*13,sy+sh-5,8,3,k==(s->flame_tick/30)%3?0xffd27au:0x3fae93u,.9f);
+ float scan=sy+(float)((s->flame_tick/2)%(int)sh);
+ sr_fill_rect(c,sx,scan,sw,1,0xbffff0u,.18f);
+}
 static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool front){
  int near=zell_desktop_near(s);
  /* Floor pass, before Kilix and before anything that stands over him. */
  if(!front)desktop_floor_panels(s,c,cx,cy);
  for(int i=15;i<ZELL_STATIONS;i++){
+  if(i==ZELL_ARCADE_SETUP){
+   if(!zell_desktop_station_visible(s,i))continue;
+   if(!front)desktop_arcade_setup(s,c,cx,cy,i==near);
+   if(i!=near||s->seat_ticks>0)continue;
+   int x=(int)(zell_stations[i].x*ZELL_WORLD_W)-cx,y=(int)(zell_stations[i].y*ZELL_WORLD_H)-cy;
+   if(!front)sr_fill_ellipse(c,(float)x,(float)y,40,6,0x80e5c4u,.65f);
+   else {desktop_label(c,x,y+15,"Arcade setup",0xb9f8dbu);desktop_label(c,x,y+40,"Enter: choose games",0xa8f3d5u);}
+   continue;
+  }
   /* The stool and cabinet are painted in the room. Mark them only when near:
    * the glow on the floor under him, the labels over the furniture. */
   if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER){

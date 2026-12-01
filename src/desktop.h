@@ -10,7 +10,7 @@
 #define ZELL_ROOM_VITALS_H 38
 #define ZELL_ROOM_HUD_BOTTOM (ZELL_ROOM_VITALS_Y + ZELL_ROOM_VITALS_H)
 #define ZELL_ROOM_STATUS_STRIP 30
-#define ZELL_STATIONS 63
+#define ZELL_STATIONS 64
 /* The Command Center computer that zooms into a usage browser. */
 #define ZELL_MANA_CONSOLE 48
 #define ZELL_WORKSHOP_COMPUTER 49
@@ -43,6 +43,14 @@
 #define ZELL_BONSAI_COMPUTER 62
 #define ZELL_BONSAI_DESK_X 1280
 #define ZELL_BONSAI_DESK_FOOT 700
+/* The Game Room's small wall screen right of the cabinets' arches, under the
+ * pool lamp. Its station point is the open floor at the pool table's west
+ * end; the screen rect is its click target. */
+#define ZELL_ARCADE_SETUP 63
+#define ZELL_ARCADE_SETUP_X 1134
+#define ZELL_ARCADE_SETUP_Y 282
+#define ZELL_ARCADE_SETUP_W 92
+#define ZELL_ARCADE_SETUP_H 48
 /* The Command Center's controller and four worker screens. */
 #define ZELL_COMMAND_SCREEN_FIRST 15
 #define ZELL_COMMAND_SCREEN_LAST 19
@@ -349,6 +357,15 @@ void zell_workshop_seat_point(float *x,float *y);
 void zell_chess_floor_point(float *x,float *y);
 /* An arcade cabinet's game name, or NULL for any other station. */
 const char *zell_arcade_game(int station);
+/* Cabinet configuration from arcade-cabinets.txt (written by desktop.py):
+ * lines "left|middle|right<TAB>game-id<TAB>Title". A missing, unknown or
+ * malformed line keeps that cabinet's default. */
+#define ZELL_ARCADES 3
+#define ZELL_ARCADE_TITLE_MAX 32
+void zell_arcade_config_parse(const char *text);
+/* Re-reads the file under the Zell state directory; no file means defaults. */
+void zell_arcade_config_load(void);
+const char *zell_arcade_config_path(void);
 void zell_chess_seat_point(float *x,float *y);
 /* World row where the chess stool's front starts covering him once seated. */
 #define ZELL_CHESS_FRONT_TOP 528

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from unittest.mock import patch
 
 spec=importlib.util.spec_from_file_location('desktop',Path(__file__).resolve().parents[1]/'tools/desktop.py')
@@ -294,4 +295,81 @@ class OpenTabEnvironment(unittest.TestCase):
             d.open_tab(['/bin/true'])
         command=run.call_args.args[0]
         self.assertEqual(command[command.index('--')+1],sys.executable)
+
+class ArcadeSetup(unittest.TestCase):
+    """The Game Room's wall screen chooses each cabinet's game."""
+    LIST=('settings_file=/x/games.ini\nterminal-lander=on\tTerminal Lander\nbashed-earth=on\tBashed Earth\n'
+          'kilix-pong=on\tPong\nchess-bash=off\tChess Bash\nBad Id=on\tNope\nweird=on\t\x01bad\n')
+    def setUp(self):
+        temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
+        self.base=Path(temporary.name)
+        base=patch.object(d,'BASE',self.base);base.start();self.addCleanup(base.stop)
+        listing=subprocess.CompletedProcess([],0,self.LIST,'')
+        self.listed=patch.object(d.subprocess,'run',return_value=listing)
+        self.run=self.listed.start();self.addCleanup(self.listed.stop)
+        printing=patch('builtins.print');printing.start();self.addCleanup(printing.stop)
+    def menu(self,*answers):
+        """choose() answering by label prefix; records each menu it was shown."""
+        shown=[];answers=list(answers)
+        def choose(title,entries):
+            shown.append((title,[label for label,_ in entries]))
+            if not answers:return None
+            want=answers.pop(0)
+            for label,value in entries:
+                if label.strip().lstrip('* ').startswith(want):return value
+            raise AssertionError(f'{want!r} not in {entries!r}')
+        return patch.object(d,'choose',side_effect=choose),shown
+    def test_defaults_without_config(self):
+        self.assertEqual(d.arcade_config(),d.ARCADE_DEFAULTS)
+        chooser,shown=self.menu()
+        with chooser:self.assertEqual(d.desktop(d.ARCADE_SETUP,0),0)
+        self.assertEqual(shown[0],('Arcade setup',['Left cabinet: Terminal Lander','Middle cabinet: PuzzLLM',
+                                                   'Right cabinet: Bashed Earth','Restore the default games']))
+    def test_catalog_lists_games_that_are_on_plus_puzzllm(self):
+        self.assertEqual(d.arcade_catalog(),[('terminal-lander','Terminal Lander'),('bashed-earth','Bashed Earth'),
+                                             ('kilix-pong','Pong'),('puzzllm','PuzzLLM')])
+        self.assertEqual(self.run.call_args.args[0],['kilix','games','list'])
+    def test_pick_a_game_saves_and_marks_current(self):
+        chooser,shown=self.menu('Left cabinet','Pong')
+        with chooser:d.desktop(d.ARCADE_SETUP,0)
+        self.assertEqual(shown[1][0],'Left cabinet game')
+        self.assertIn('* Terminal Lander (current)',shown[1][1])
+        self.assertIn('  PuzzLLM',shown[1][1])
+        self.assertNotIn('  Chess Bash',shown[1][1])
+        self.assertEqual(shown[2][1][0],'Left cabinet: Pong')
+        saved=d.state_read('arcade-cabinets.json',{})
+        self.assertEqual({k:saved[k] for k in ('left','middle','right')},
+                         {'left':'kilix-pong','middle':'puzzllm','right':'bashed-earth'})
+        self.assertEqual((self.base/'arcade-cabinets.txt').read_text(),
+                         'left\tkilix-pong\tPong\nmiddle\tpuzzllm\tPuzzLLM\nright\tbashed-earth\tBashed Earth\n')
+    def test_restore_defaults(self):
+        chooser,_=self.menu('Right cabinet','PuzzLLM','Restore')
+        with chooser:d.desktop(d.ARCADE_SETUP,0)
+        self.assertFalse((self.base/'arcade-cabinets.json').exists())
+        self.assertFalse((self.base/'arcade-cabinets.txt').exists())
+        self.assertEqual(d.arcade_config(),d.ARCADE_DEFAULTS)
+    def test_garbage_config_falls_back(self):
+        d.state_write('arcade-cabinets.json',{'left':'Bad Id','middle':'kilix-pong','right':'x','titles':{'x':'\x01'}})
+        self.assertEqual(d.arcade_config(),d.ARCADE_DEFAULTS)
+        d.state_write('arcade-cabinets.json',['nope'])
+        self.assertEqual(d.arcade_config(),d.ARCADE_DEFAULTS)
+    def test_cabinets_launch_the_configured_game(self):
+        d.arcade_save({'left':('puzzllm','PuzzLLM'),'middle':('kilix-pong','Pong'),'right':('terminal-lander','Terminal Lander')})
+        with patch.object(d,'kilix_game',return_value=0) as game,patch.object(d,'puzzllm',return_value=0) as puzzle:
+            d.desktop(d.ARCADE_CABINETS['middle'],0);game.assert_called_with('kilix-pong','Pong')
+            d.desktop(d.ARCADE_CABINETS['right'],0);game.assert_called_with('terminal-lander','Terminal Lander')
+            d.desktop(d.ARCADE_CABINETS['left'],0);puzzle.assert_called_once_with()
+            d.desktop(57,0);self.assertEqual(puzzle.call_count,2)
+    def test_cabinets_default_games(self):
+        with patch.object(d,'kilix_game',return_value=0) as game,patch.object(d,'puzzllm',return_value=0) as puzzle:
+            d.desktop(60,0);game.assert_called_with('terminal-lander','Terminal Lander')
+            d.desktop(61,0);game.assert_called_with('bashed-earth','Bashed Earth')
+            d.desktop(59,0);puzzle.assert_called_once_with()
+            d.desktop(58,0);game.assert_called_with('chess-bash','Chess Bash')
+    def test_launcher_hook(self):
+        d.arcade_save({**d.ARCADE_DEFAULTS,'right':('kilix-pong','Pong')})
+        hook=unittest.mock.Mock(return_value=0)
+        with patch.dict(d.ARCADE_LAUNCHERS,{'kilix-pong':hook}),patch.object(d,'kilix_game') as game:
+            self.assertEqual(d.desktop(61,0),0)
+        hook.assert_called_once_with('right','Pong');game.assert_not_called()
 if __name__=='__main__':unittest.main()

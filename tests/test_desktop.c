@@ -1357,6 +1357,95 @@ static void test_game_room_games(void){
     for(int i=0;i<30;i++)zell_scene_tick(&s,&up);
     assert(s.y<=392.f);
 }
+/* The Arcade setup wall screen and the cabinet configuration it writes. */
+static void test_arcade_setup(void){
+    zell_scene s;
+    zell_controls enter={.confirm=true};
+    float px=zell_stations[ZELL_ARCADE_SETUP].x*ZELL_WORLD_W,py=zell_stations[ZELL_ARCADE_SETUP].y*ZELL_WORLD_H;
+    place_room(&s,5,px,py);
+    for(int room=0;room<=ZELL_DOWNSTAIRS_ROOMS;room++){
+        s.room=room;assert(zell_desktop_station_visible(&s,ZELL_ARCADE_SETUP)==(room==5));
+    }
+    s.room=5;
+    assert(strcmp(zell_stations[ZELL_ARCADE_SETUP].name,"Arcade setup")==0);
+    assert(zell_desktop_actions(ZELL_ARCADE_SETUP)==1);
+    /* The screen stays clear of the cabinets, the chess table and the stairs. */
+    {
+        zell_rect screen={ZELL_ARCADE_SETUP_X,ZELL_ARCADE_SETUP_Y,ZELL_ARCADE_SETUP_W,ZELL_ARCADE_SETUP_H};
+        assert(screen.x>913+160&&screen.y+screen.h<380);
+    }
+    /* Its floor point is open, his own, and not the right cabinet's. */
+    assert(!zell_desktop_blocked(&s,px,py));
+    assert(zell_desktop_near(&s)==ZELL_ARCADE_SETUP);
+    place_room(&s,5,993.f,400.f);
+    assert(zell_desktop_near(&s)==ZELL_TANKS_ARCADE);
+    place_room(&s,5,768.f,(float)ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y);
+    {
+        zell_controls right={.move_x=1},up={.move_y=-1};
+        for(int i=0;i<400&&s.x<px;i++)zell_scene_tick(&s,&right);
+        for(int i=0;i<400&&s.y>py;i++)zell_scene_tick(&s,&up);
+        assert(fabsf(s.x-px)<12.f&&fabsf(s.y-py)<12.f);
+    }
+    assert(zell_desktop_near(&s)==ZELL_ARCADE_SETUP);
+    zell_scene_tick(&s,&enter);
+    assert(s.station==ZELL_ARCADE_SETUP&&s.desktop_launch&&s.mode==ZELL_MODE_DESK);
+    /* A click on the screen opens it; the wall beside it does not. */
+    place_room(&s,5,768.f,700.f);
+    zell_room_view_identity(&s);s.mouse_valid=true;
+    click_world(&s,ZELL_ARCADE_SETUP_X+46.f,ZELL_ARCADE_SETUP_Y+24.f);
+    assert(zell_desktop_click(&s)&&s.station==ZELL_ARCADE_SETUP&&s.desktop_launch);
+    place_room(&s,5,768.f,700.f);
+    zell_room_view_identity(&s);s.mouse_valid=true;
+    click_world(&s,ZELL_ARCADE_SETUP_X+46.f,ZELL_ARCADE_SETUP_Y-30.f);
+    assert(!zell_desktop_click(&s)&&!s.desktop_launch);
+    /* The launcher finds it from the cave. */
+    place_room(&s,0,768.f,600.f);
+    s.mode=ZELL_MODE_LAUNCHER;s.menu_index=0;s.menu_hold=0;
+    snprintf(s.launcher_query,sizeof s.launcher_query,"Arcade setup");
+    assert(zell_desktop_launcher_station(&s,0)==ZELL_ARCADE_SETUP);
+
+    /* Configuration: titles follow the file, everything else keeps defaults. */
+    zell_arcade_config_parse("left\tkilix-pong\tPong\nright\tchess-bash\tChess Bash\n");
+    assert(strcmp(zell_arcade_game(ZELL_LANDER_ARCADE),"Pong")==0);
+    assert(strcmp(zell_arcade_game(ZELL_PUZZLLM_ARCADE),"PuzzLLM")==0);
+    assert(strcmp(zell_arcade_game(ZELL_TANKS_ARCADE),"Chess Bash")==0);
+    assert(strcmp(zell_desktop_action(ZELL_LANDER_ARCADE,0),"Play Pong")==0);
+    zell_arcade_config_parse("garbage\n\tx\ty\nleft\tBad Id\tTitle\nmiddle\tpuzzllm\t\nright\tok\t\x01nope\n"
+                             "left\tlong\t0123456789012345678901234567890123456789\nup\ta\tb\n");
+    assert(strcmp(zell_arcade_game(ZELL_LANDER_ARCADE),"Terminal Lander")==0);
+    assert(strcmp(zell_arcade_game(ZELL_PUZZLLM_ARCADE),"PuzzLLM")==0);
+    assert(strcmp(zell_arcade_game(ZELL_TANKS_ARCADE),"Bashed Earth")==0);
+    assert(strcmp(zell_desktop_action(ZELL_LANDER_ARCADE,0),"Play Terminal Lander")==0);
+    zell_arcade_config_parse("right\tterminal-lander\tTerminal Lander\r\n");
+    assert(strcmp(zell_arcade_game(ZELL_TANKS_ARCADE),"Terminal Lander")==0);
+    /* The file under the state directory, read on entering the room. */
+    {
+        const char *path=zell_arcade_config_path();
+        FILE *f=fopen(path,"w");assert(f);
+        fputs("middle\tkilix-pong\tPong\n",f);fclose(f);
+        place_room(&s,0,768.f,600.f);
+        s.mode=ZELL_MODE_LAUNCHER;s.menu_index=0;s.menu_hold=0;
+        snprintf(s.launcher_query,sizeof s.launcher_query,"Go down to the game room");
+        zell_scene_tick(&s,&enter);
+        assert(s.room==5&&strcmp(zell_arcade_game(ZELL_PUZZLLM_ARCADE),"Pong")==0);
+        assert(strcmp(zell_arcade_game(ZELL_TANKS_ARCADE),"Bashed Earth")==0);
+        unlink(path);
+        zell_arcade_config_load();
+        assert(strcmp(zell_arcade_game(ZELL_PUZZLLM_ARCADE),"PuzzLLM")==0);
+    }
+    /* Drawn with its label while he stands at it. */
+    place_room(&s,5,px,py);
+    sr_canvas canvas;
+    assert(sr_canvas_init(&canvas,960,600));
+    zell_draw(&s,&canvas);
+    if(getenv("ZELL_ARCADE_SETUP_PPM")){
+        FILE *f=fopen(getenv("ZELL_ARCADE_SETUP_PPM"),"wb");
+        if(f){fprintf(f,"P6 %d %d 255\n",canvas.w,canvas.h);
+            for(int i=0;i<canvas.w*canvas.h;i++){uint32_t v=canvas.px[i];fputc((int)(v>>16&255),f);fputc((int)(v>>8&255),f);fputc((int)(v&255),f);}
+            fclose(f);}
+    }
+    sr_canvas_free(&canvas);
+}
 static void test_game_room(void){
     zell_scene s;
     const float rocks[][2]={{230.f,760.f},{300.f,800.f},{430.f,790.f},{570.f,920.f},
@@ -4044,6 +4133,8 @@ static void test_pane_io(void){
     zell_panes_test_reset();
 }
 int main(void) {
+    /* The cabinet configuration is read from here, never the user's state. */
+    {static char state[]="/tmp/zell-desktop-test-XXXXXX";assert(mkdtemp(state));setenv("KILIX_ZELL_STATE",state,1);}
     zell_scene s;
     zell_controls c={0};
     zell_scene_init(&s,640,400);zell_desktop_init(&s);
@@ -4462,6 +4553,7 @@ int main(void) {
     test_workshop_puzzllm_hatch();
     test_four_rooms();
     test_game_room_games();
+    test_arcade_setup();
     test_meditation_bonsai_computer();
     test_game_room();
     test_fleet_board();

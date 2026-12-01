@@ -17,6 +17,7 @@ These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 - Hop up onto the Game Room's right stool at the chess table to play Chess Bash. Zell installs Kilix's pinned build the first time, then opens it in a new tab. Enter on the stool plays again, and walking away hops down.
 - Open PuzzLLM from the middle arcade cabinet in the Game Room, as well as from the Workshop hatch.
 - Play Terminal Lander from the Game Room's left arcade cabinet and Bashed Earth from its right one, through Kilix's pinned builds.
+- Choose what each Game Room arcade cabinet plays at the new Arcade setup screen on the wall right of the cabinets: any game that is on in `kilix games list`, or PuzzLLM, with Restore the default games. The cabinets launch and label the chosen game; without a saved choice they keep Terminal Lander, PuzzLLM and Bashed Earth.
 - Walk around the Game Room's furniture. Collision now follows each piece's footprint, so the floor behind the chess table and the stool, and around the pool table, is open. Each piece covers Kilix only where it stands nearer than his feet, so a leg in front of him hides his side while the table behind him stays under him.
 - Use Bonsai Image Generation from the desk computer in the Meditation room, in front of its right bench. Enter beside it, or a click on it, opens the Bonsai Image composer in a new tab. If the Bonsai programs are missing, Zell runs `kilix bonsai --install-only` first. The desk covers Kilix when he walks behind it.
 

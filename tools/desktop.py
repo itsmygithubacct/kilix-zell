@@ -454,8 +454,121 @@ def vitals_snapshot():
     return status
 
 
-# The Game Room's chess stool and its side arcade cabinets, by station.
-KILIX_GAMES={58:('chess-bash','Chess Bash'),60:('terminal-lander','Terminal Lander'),61:('bashed-earth','Bashed Earth')}
+# The Game Room's chess stool, by station. The arcade cabinets follow
+# arcade-cabinets.json, set at the Arcade setup wall screen.
+KILIX_GAMES={58:('chess-bash','Chess Bash')}
+
+ARCADE_SETUP=63
+ARCADE_CABINETS={'left':60,'middle':59,'right':61}
+ARCADE_SLOT_NAMES={'left':'Left cabinet','middle':'Middle cabinet','right':'Right cabinet'}
+PUZZLLM=('puzzllm','PuzzLLM')
+ARCADE_DEFAULTS={'left':('terminal-lander','Terminal Lander'),'middle':PUZZLLM,'right':('bashed-earth','Bashed Earth')}
+_GAME_ID=re.compile(r'[a-z0-9][a-z0-9-]{0,39}')
+# Hook for games a cabinet plays differently from `kilix games play`: game id
+# to a callable (slot, title) returning the station's exit status. A later
+# change registers 'kilix-pong' here to play Pong against an NPC.
+ARCADE_LAUNCHERS={}
+
+
+def arcade_title_ok(title):
+    return isinstance(title,str) and 0<len(title)<32 and title==title.strip() and all(' '<=ch<='~' for ch in title)
+
+
+def arcade_catalog():
+    """(id, title) for each catalog game that is on, then PuzzLLM."""
+    games=[]
+    try:
+        result=subprocess.run(['kilix','games','list'],stdin=subprocess.DEVNULL,capture_output=True,
+                              text=True,errors='replace',timeout=30)
+        lines=result.stdout.splitlines() if result.returncode==0 else []
+    except (OSError,subprocess.TimeoutExpired):lines=[]
+    for line in lines:
+        if line.startswith('settings_file=') or '\t' not in line:continue
+        key,title=line.split('\t',1);title=title.strip()
+        game,_,state=key.partition('=')
+        if state=='on' and _GAME_ID.fullmatch(game) and arcade_title_ok(title) and game!=PUZZLLM[0]:
+            games.append((game,title))
+    return games+[PUZZLLM]
+
+
+def arcade_config():
+    """slot -> (id, title); anything unknown or malformed keeps the default."""
+    saved=state_read('arcade-cabinets.json',{})
+    if not isinstance(saved,dict):saved={}
+    titles=saved.get('titles') if isinstance(saved.get('titles'),dict) else {}
+    config={}
+    for slot,default in ARCADE_DEFAULTS.items():
+        game=saved.get(slot)
+        title=PUZZLLM[1] if game==PUZZLLM[0] else titles.get(game)
+        ok=isinstance(game,str) and _GAME_ID.fullmatch(game) and arcade_title_ok(title)
+        config[slot]=(game,title) if ok else default
+    return config
+
+
+def arcade_save(config):
+    """arcade-cabinets.json for this side, arcade-cabinets.txt for the room's labels."""
+    value={slot:config[slot][0] for slot in ARCADE_DEFAULTS}
+    value['titles']={game:title for game,title in config.values()}
+    state_write('arcade-cabinets.json',value)
+    text=''.join(f'{slot}\t{config[slot][0]}\t{config[slot][1]}\n' for slot in ARCADE_DEFAULTS)
+    BASE.mkdir(parents=True,exist_ok=True,mode=0o700)
+    fd,temporary=tempfile.mkstemp(prefix='.arcade-cabinets.txt',dir=BASE)
+    try:
+        with os.fdopen(fd,'w') as f:f.write(text)
+        os.replace(temporary,BASE/'arcade-cabinets.txt')
+    finally:
+        if os.path.exists(temporary):os.unlink(temporary)
+
+
+def arcade_restore():
+    for name in ('arcade-cabinets.json','arcade-cabinets.txt'):
+        try:(BASE/name).unlink()
+        except FileNotFoundError:pass
+
+
+def arcade_setup():
+    """The Game Room's wall screen: pick a cabinet, then its game."""
+    while True:
+        config=arcade_config()
+        entries=[(f'{ARCADE_SLOT_NAMES[slot]}: {config[slot][1]}',slot) for slot in ARCADE_DEFAULTS]
+        entries.append(('Restore the default games','restore'))
+        slot=choose('Arcade setup',entries)
+        if slot is None:return 0
+        if slot=='restore':
+            arcade_restore();print('The cabinets play their default games again.',flush=True);continue
+        current=config[slot][0]
+        games=arcade_catalog()
+        if current not in [game for game,_ in games]:games.insert(0,config[slot])
+        picked=choose(f'{ARCADE_SLOT_NAMES[slot]} game',
+                      [(('* ' if game==current else '  ')+title+(' (current)' if game==current else ''),(game,title))
+                       for game,title in games])
+        if picked is None:continue
+        config[slot]=picked;arcade_save(config)
+        print(f'{ARCADE_SLOT_NAMES[slot]} now plays {picked[1]}.',flush=True)
+
+
+def puzzllm():
+    import zell_puzzllm
+    print('Opening PuzzLLM…',flush=True)
+    try:
+        argv=[str(zell_puzzllm.launcher())]
+        state=os.environ.get('PUZZLLM_STATE')
+        if state:
+            # The new tab inherits the Kilix broker's environment.
+            argv=['env','PUZZLLM_STATE='+str(Path(state).expanduser().resolve()),*argv]
+        status=open_tab(argv,title='PuzzLLM')
+    except (OSError,RuntimeError,subprocess.TimeoutExpired) as error:
+        print(f'Could not open PuzzLLM: {error}',flush=True)
+        status=1
+    if status:raise SystemExit(status)
+    return 0
+
+
+def arcade_play(slot):
+    game,title=arcade_config()[slot]
+    if game in ARCADE_LAUNCHERS:return ARCADE_LAUNCHERS[game](slot,title)
+    if game==PUZZLLM[0]:return puzzllm()
+    return kilix_game(game,title)
 
 
 def kilix_game(game,label):
@@ -522,22 +635,11 @@ def desktop(station,action):
     ui=sys.modules.get(__name__) or SimpleNamespace(**globals())
     if station in KILIX_GAMES:return kilix_game(*KILIX_GAMES[station])
     if station==BONSAI_COMPUTER:return bonsai_image()
-    # The Workshop hatch and the Game Room's middle arcade cabinet.
-    if station in (57,59):
-        import zell_puzzllm
-        print('Opening PuzzLLM…',flush=True)
-        try:
-            argv=[str(zell_puzzllm.launcher())]
-            state=os.environ.get('PUZZLLM_STATE')
-            if state:
-                # The new tab inherits the Kilix broker's environment.
-                argv=['env','PUZZLLM_STATE='+str(Path(state).expanduser().resolve()),*argv]
-            status=open_tab(argv,title='PuzzLLM')
-        except (OSError,RuntimeError,subprocess.TimeoutExpired) as error:
-            print(f'Could not open PuzzLLM: {error}',flush=True)
-            status=1
-        if status:raise SystemExit(status)
-        return 0
+    # The Workshop hatch; the Game Room's cabinets play what the wall screen set.
+    if station==57:return puzzllm()
+    for slot,cabinet in ARCADE_CABINETS.items():
+        if station==cabinet:return arcade_play(slot)
+    if station==ARCADE_SETUP:return arcade_setup()
     if station==46:return zell_agents.switch(ui)
     if station==47:return zell_agents.updates(ui)
     if station in zell_os.STATIONS:return zell_os.hub(ui,zell_os.STATIONS[station],action)
