@@ -1,5 +1,12 @@
 # Third-party notices
 
+## d3 (game-room gamer) artwork
+
+d3's sprite atlas (`assets/v0.1.1/gamer.png`) was generated with the built-in
+image generation tool, then background-cleaned and aligned into sprite cells
+with Python/PIL. The prompt is recorded under `gamer.png` in
+`assets/v0.1.1/os-art-prompts.json`.
+
 `kilix-zell` is MIT licensed. See [LICENSE](LICENSE).
 
 The bronze shield on the desktop character uses the flame-cat silhouette from the Kilix notification icon. The equipment sprite is registered to the original cast and walk poses by the desktop art compiler.
