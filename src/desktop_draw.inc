@@ -907,11 +907,13 @@ static void desktop_byte_talk(const zell_scene *s,sr_canvas *c){
  input_field(c,left,top+24,width,b->ask+offset,len-offset);
  int y,rows,span;byte_talk_layout(c->w,c->h,&y,&rows,&span);
  if(b->ask_pending)desktop_text(c,left,y,"Byte is thinking...",0x9edecbu,width);
+ else if(b->summarize_fd>=0&&!b->reply[0])desktop_text(c,left,y,"Byte is summarizing...",0x9edecbu,width);
  else if(b->reply[0]){
   int limit=zell_byte_scroll_limit(s),skip=b->scroll>limit?limit:b->scroll;
   draw_wrapped(c,left,y,span,b->reply,0xe3efe8u,skip,rows);
  }else desktop_text(c,left,y,"Ask Byte about this computer, or about your logs.",0x89aaa9u,width);
- desktop_text(c,left,c->h-54,width<400?"Enter ask | Esc back":"Enter ask | Up/Down scroll | Esc back",0x89aaa9u,width);
+ desktop_text(c,left,c->h-54,b->summarize_fd>=0?"Summarizing... | Up/Down scroll | Esc back":
+              width<400?"Enter ask | Esc back":"Enter ask | Up/Down scroll | Esc back",0x89aaa9u,width);
 }
 /* Byte's menus, drawn like a station's action panel. */
 static void desktop_byte_panel(const zell_scene *s,sr_canvas *c){

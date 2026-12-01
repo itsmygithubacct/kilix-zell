@@ -713,28 +713,7 @@ def theater_install_command(payload):
     script=Path(__file__).resolve().with_name('zell_theater_install.py')
     return [sys.executable,str(script),action]
 
-def byte_id_ok(value):
-    return (isinstance(value,str) and 0<len(value)<96 and not value.startswith('-')
-            and all(32<ord(ch)!=127 for ch in value))
-
-def byte_summarize_command(source, model, logs):
-    """Byte's log summary: <logs command> summarize --source ID --model ID."""
-    if not byte_id_ok(source) or not byte_id_ok(model):return None
-    if not logs or not all(isinstance(word,str) and word for word in logs):return None
-    return [*logs,'summarize','--source',source,'--model',model]
-
-def byte_summarize(args):
-    """SOURCE MODEL TITLE -- LOGS-COMMAND...: the summary in a new Kilix tab."""
-    if len(args)<5 or args[3]!='--':return 2
-    command=byte_summarize_command(args[0],args[1],args[4:])
-    if command is None:return 2
-    title=' '.join(''.join(ch if ch.isprintable() else ' ' for ch in args[2]).split())[:80] or args[0]
-    try:return open_tab(command,title='Byte / '+title)
-    except (OSError,subprocess.TimeoutExpired):return 1
-
 if __name__=='__main__':
-    if len(sys.argv)>1 and sys.argv[1]=='--byte-summarize':
-        raise SystemExit(1 if byte_summarize(sys.argv[2:]) else 0)
     if len(sys.argv)>2 and sys.argv[1]=='--terminal':
         argv=fit_neuronte(json.loads(sys.argv[2]))
         zell_debug.log('tab.command',argv=argv)

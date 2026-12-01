@@ -108,7 +108,7 @@ void zell_byte_reset(zell_byte *b,int64_t now_ms){
  bool disabled=b->disabled;
  memset(b,0,sizeof *b);
  b->disabled=disabled;b->active=true;
- b->in_fd=b->out_fd=-1;b->pid=0;b->list_fd=-1;
+ b->in_fd=b->out_fd=-1;b->pid=0;b->list_fd=-1;b->summarize_fd=-1;
  b->place=1;b->target=-1;
  b->x=zell_byte_places[1].x;b->y=zell_byte_places[1].y;
  b->direction=ZELL_DIR_DOWN;
@@ -582,18 +582,38 @@ int zell_byte_logs_argv(char *buf,size_t cap,char **argv,int max){
  argv[n]=NULL;
  return n;
 }
-int zell_byte_summarize_argv(const char *script,const char *source,const char *model,const char *title,
+int zell_byte_summarize_argv(const char *source,const char *model,
                              char *buf,size_t cap,char **argv,int max){
  size_t at=0;int n=0;
- if(!script||!*script||!buf||!argv||max<1||!zell_byte_valid_id(source)||!zell_byte_valid_id(model))return -1;
+ if(!buf||!argv||max<1||!zell_byte_valid_id(source)||!zell_byte_valid_id(model))return -1;
  argv[0]=NULL;
- const char *head[]={"python3",script,"--byte-summarize",source,model,title&&*title?title:source,"--"};
- for(size_t i=0;i<sizeof head/sizeof *head;i++)if(!argv_add(buf,cap,&at,argv,&n,max,head[i]))return -1;
  char words[2048];char *cmd[24];
  int count=zell_byte_logs_argv(words,sizeof words,cmd,24);
  if(count<1)return -1;
  for(int i=0;i<count;i++)if(!argv_add(buf,cap,&at,argv,&n,max,cmd[i]))return -1;
+ const char *tail[]={"summarize","--source",source,"--model",model};
+ for(size_t i=0;i<sizeof tail/sizeof *tail;i++)if(!argv_add(buf,cap,&at,argv,&n,max,tail[i]))return -1;
  return n;
+}
+void zell_byte_tidy_summary(char *text){
+ if(!text)return;
+ char *out=text,*line=text;
+ while(*line){
+  char *end=strchr(line,'\n');size_t len=end?(size_t)(end-line)+1:strlen(line);
+  bool progress=!strncmp(line,"Byte: ",6);
+  bool keep=!progress;
+  if(progress){
+   char save=line[len-(end?1:0)];line[len-(end?1:0)]=0;
+   keep=strstr(line,"failed")||strstr(line,"empty")||strstr(line,"saved to");
+   line[len-(end?1:0)]=save;
+  }
+  if(keep){memmove(out,line,len);out+=len;}
+  line+=len;
+ }
+ *out=0;
+ /* Leading blank lines left by the dropped progress lines. */
+ char *start=text;while(*start=='\n')start++;
+ if(start!=text)memmove(text,start,strlen(start)+1);
 }
 
 bool zell_byte_in_reach(const zell_scene *s){
@@ -694,7 +714,8 @@ void zell_byte_controls(zell_scene *s,const zell_controls *c){
    else talk_close(s);
    break;
   case ZELL_BYTE_TALK_SOURCES:b->source_pick=b->menu_index;b->talk=ZELL_BYTE_TALK_MODELS;b->menu_index=0;break;
-  case ZELL_BYTE_TALK_MODELS:b->model_pick=b->menu_index;b->summarize_request=true;talk_close(s);break;
+  case ZELL_BYTE_TALK_MODELS:b->model_pick=b->menu_index;b->summarize_request=true;
+   b->talk=ZELL_BYTE_TALK_ASK;b->talk_back=ZELL_BYTE_TALK_MENU;break;
   default:break;
  }
 }
@@ -786,34 +807,65 @@ static void list_pump(zell_byte *b,int64_t now_ms){
  if(now_ms-b->list_started_ms>=ZELL_BYTE_LIST_TIMEOUT_MS)list_fail(b,"The log list took too long - try again in a bit.",now_ms);
 }
 static void summarize_start(zell_byte *b,int64_t now_ms){
- char script[4096],buf[8192];char *argv[40];
+ char buf[8192];char *argv[40];int pipefd[2];
  if(b->source_pick<0||b->source_pick>=b->logs.sources||b->model_pick<0||b->model_pick>=b->logs.models)return;
+ if(b->summarize_pid>0){zell_byte_say(b,"One summary at a time - I'm still on the last one.",now_ms);return;}
  const zell_byte_log_row *src=&b->logs.source[b->source_pick],*model=&b->logs.model[b->model_pick];
- if(!zell_runtime_tool_path(script,sizeof script,"desktop.py")){talk_show(b,"I can't find Zell's desktop helper.",now_ms);return;}
- if(zell_byte_summarize_argv(script,src->id,model->id,src->title,buf,sizeof buf,argv,40)<0){talk_show(b,"I can't build that summary command.",now_ms);return;}
+ if(zell_byte_summarize_argv(src->id,model->id,buf,sizeof buf,argv,40)<0){talk_show(b,"I can't build that summary command.",now_ms);return;}
+ if(pipe(pipefd)!=0){talk_show(b,"I couldn't start the summary.",now_ms);return;}
  pid_t pid=fork();
- if(pid<0){talk_show(b,"I couldn't start the summary.",now_ms);return;}
+ if(pid<0){close(pipefd[0]);close(pipefd[1]);talk_show(b,"I couldn't start the summary.",now_ms);return;}
  if(pid==0){
-  int null=open("/dev/null",O_RDWR);
-  if(null>=0){dup2(null,0);dup2(null,1);dup2(null,2);}
+  int null=open("/dev/null",O_RDONLY);
+  if(null>=0)dup2(null,0);
+  dup2(pipefd[1],1);dup2(pipefd[1],2);
   for(int fd=3;fd<256;fd++)close(fd);
   signal(SIGPIPE,SIG_DFL);
   execvp(argv[0],argv);
   _exit(127);
  }
- /* An earlier helper still opening its tab is reaped later with the list children. */
- if(b->summarize_pid>0){
-  int i=0;while(i<3&&b->list_reap[i]>0)i++;
-  b->list_reap[i]=b->summarize_pid;
+ close(pipefd[1]);
+ fcntl(pipefd[0],F_SETFL,fcntl(pipefd[0],F_GETFL)|O_NONBLOCK);
+ fcntl(pipefd[0],F_SETFD,FD_CLOEXEC);
+ b->summarize_pid=pid;b->summarize_fd=pipefd[0];b->summaries++;
+ snprintf(b->reply,sizeof b->reply,"Byte: summarizing %s with %s...\n",src->title[0]?src->title:src->id,model->title[0]?model->title:model->id);
+ b->scroll=0;
+ zell_byte_say(b,ZELL_BYTE_ON_IT,now_ms);
+}
+/* Reads the summary's output into his panel as it arrives, following the
+ * newest line; when it ends, keeps just the summary and says so. */
+static void summarize_pump(zell_byte *b,int64_t now_ms){
+ if(b->summarize_fd<0)return;
+ char chunk[4096];
+ for(;;){
+  ssize_t got=read(b->summarize_fd,chunk,sizeof chunk);
+  if(got<0&&errno==EINTR)continue;
+  if(got<0&&(errno==EAGAIN||errno==EWOULDBLOCK))return;
+  if(got<=0)break;
+  size_t len=strlen(b->reply),room=sizeof b->reply-1-len;
+  size_t take=(size_t)got<room?(size_t)got:room;
+  for(size_t i=0;i<take;i++){unsigned char c=(unsigned char)chunk[i];b->reply[len++]=(c<32&&c!='\n'&&c!='\t')||c==127?' ':(char)c;}
+  b->reply[len]=0;
+  b->scroll=1<<20;  /* the panel clamps this to its last page */
  }
- b->summarize_pid=pid;b->summaries++;
- talk_show(b,ZELL_BYTE_ON_IT,now_ms);
+ close(b->summarize_fd);b->summarize_fd=-1;
+ int status=0;pid_t done=waitpid(b->summarize_pid,&status,0);
+ b->summarize_pid=0;
+ bool ok=done>0&&WIFEXITED(status)&&WEXITSTATUS(status)==0;
+ if(ok)zell_byte_tidy_summary(b->reply);
+ if(!b->reply[0])snprintf(b->reply,sizeof b->reply,"%s","The summary came back empty.");
+ b->scroll=0;
+ zell_byte_say(b,ok?ZELL_BYTE_SUMMARY_READY:ZELL_BYTE_SUMMARY_FAILED,now_ms);
 }
 static void talk_update(zell_scene *s,int64_t now_ms){
  zell_byte *b=&s->byte;
  /* Something else took the screen (a room change, a panel): the talk ends. */
  if(b->talk!=ZELL_BYTE_TALK_NONE&&(s->mode!=ZELL_MODE_BYTE||s->room!=0))talk_close(s);
- if(b->ask_request){b->ask_request=false;if(!b->ask_pending)ask_send(b,now_ms);}
+ if(b->ask_request){
+  b->ask_request=false;
+  if(b->summarize_fd>=0){b->ask[0]=0;zell_byte_say(b,"Hang on, I'm in the middle of a summary!",now_ms);}
+  else if(!b->ask_pending)ask_send(b,now_ms);
+ }
  if(b->ask_pending&&(!b->brain_live||now_ms-b->ask_sent_ms>=ZELL_BYTE_ASK_TIMEOUT_MS)){
   b->ask_pending=false;
   if(b->brain_live)brain_kill(b,now_ms);
@@ -822,15 +874,8 @@ static void talk_update(zell_scene *s,int64_t now_ms){
  if(b->list_request){b->list_request=false;if(b->talk==ZELL_BYTE_TALK_LISTING)list_start(b,now_ms);}
  list_pump(b,now_ms);
  if(b->summarize_request){b->summarize_request=false;summarize_start(b,now_ms);}
+ summarize_pump(b,now_ms);
  for(int i=0;i<4;i++)if(b->list_reap[i]>0&&waitpid(b->list_reap[i],NULL,WNOHANG)!=0)b->list_reap[i]=0;
- if(b->summarize_pid>0){
-  int status=0;
-  pid_t done=waitpid(b->summarize_pid,&status,WNOHANG);
-  if(done!=0){
-   b->summarize_pid=0;
-   if(done>0&&!(WIFEXITED(status)&&WEXITSTATUS(status)==0))talk_show(b,"I couldn't open a tab for that summary.",now_ms);
-  }
- }
 }
 void zell_byte_update(zell_scene *s,int64_t now_ms){
  zell_byte *b=&s->byte;

@@ -178,7 +178,7 @@ His choices come from a brain process, `kilix-npc-llm ambient <app dir>/byte.jso
 Walk up to Byte and press Enter. He answers when he is within about 90 units of Kilix and nearer than the nearest station; otherwise Enter goes to the station as before. He stops walking and turns to face Kilix while his menu is open, and carries on afterwards. Escape always backs out one level.
 
 - **Talk** opens the same ask box as the wizard. Type a question and press Enter. The panel says "Byte is thinking..." until he answers; the answer shows in his speech bubble and in the panel, where Up/Down scroll it. Ask again as often as you like, one question at a time. Zell sends the brain `{"type":"ask","text":...}` and reads back `say<TAB>reply`, or `offer<TAB>logs<TAB>reply` when you asked about logs, which shows the reply and then opens the log menu. If the brain is not running, Byte says "My brain's offline right now - try again in a bit."
-- **Summarize a log** runs `<logs command> list` in the background (5 s limit) and shows its sources; unavailable ones are greyed and cannot be chosen. Pick a source, then a model, and Byte says "On it! Check the new tab." The summary runs in a new Kilix tab titled `Byte / <source>`, as `<logs command> summarize --source ID --model ID`, through `tools/desktop.py --byte-summarize`. Commands are argument lists, never shell text. If the list fails, times out or comes back garbled, Byte says so in one line.
+- **Summarize a log** runs `<logs command> list` in the background (5 s limit) and shows its sources; unavailable ones are greyed and cannot be chosen. Pick a source, then a model, and Byte says "On it! Watch my panel." The summary runs as `<logs command> summarize --source ID --model ID` and its output streams into his talk panel without pausing the cave; when it ends the panel keeps just the summary and where it was saved, and Byte says it is ready (or shows everything if it failed). He takes no questions while a summary runs, and runs one at a time. Commands are argument lists, never shell text. If the list fails, times out or comes back garbled, Byte says so in one line.
 - **Never mind** closes the menu.
 
 - `ZELL_BYTE=off` removes Byte.
@@ -615,7 +615,7 @@ and DjVu with `ddjvu`; the cache is rebuilt when the original changes, and
 your place is kept against the original. Without a converter the Librarian
 says which to install and offers the desktop application. **Summarize with
 an LLM** lists the same models Byte offers for logs (`kilix-npc-llm logs
-list`), then runs `kilix-npc-llm summarize-file` in a new tab: kilix-harness's
+list`), then runs `kilix-npc-llm summarize-file` in the Librarian's panel, showing its progress, then the summary on a scrollable page: kilix-harness's
 summarizer in the read-only sandbox, part by part for long books. The program
 is found as Byte finds it (`ZELL_BYTE_LOGS`, `ZELL_BYTE_BRAIN`, then `PATH`). Text and Markdown
 keep the quick preview.

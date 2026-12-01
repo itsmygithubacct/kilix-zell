@@ -1,6 +1,18 @@
 #!/bin/sh
 # A stand-in for "kilix-npc-llm logs". FAKE_BYTE_LOGS picks the behaviour:
 # ok (default), bad (cut-off JSON), slow (never answers), fail (no output).
+# "summarize" prints progress and a fixed summary; FAKE_BYTE_SUMMARY=fail fails.
+if [ "$1" = summarize ]; then
+  echo "Byte: reading system journal..."
+  if [ "${FAKE_BYTE_SUMMARY-}" = fail ]; then echo "Byte: the summary failed. no model"; exit 1; fi
+  echo "Byte: 12 lines. Asking a model..."
+  echo
+  echo "The journal shows 2 warnings."
+  echo
+  echo "Byte: done in 1 s."
+  echo "Byte: saved to /tmp/s.md"
+  exit 0
+fi
 [ "$1" = list ] || exit 2
 case ${FAKE_BYTE_LOGS:-ok} in
   ok) printf '%s\n' '{"sources":[{"id":"journal","title":"System journal (this boot, warnings)","available":true},{"id":"kilix","title":"Kilix é logs","available":false},{"id":"-rf","title":"Bad id"},{"id":"rollouts","title":"Agent rollouts","available":true,"extra":[1,2.5e3,null,{"x":"y"}]}],"models":[{"id":"kilix-harness","title":"kilix-harness (Codex gpt-6-luna)"},{"id":"ollama:qwen3.5:4b","title":"Qwen 3.5 4B (local, Ollama)"}],"version":1}' ;;

@@ -32,7 +32,10 @@
 #define ZELL_BYTE_LOG_ROWS 16
 #define ZELL_BYTE_ID_MAX 96
 #define ZELL_BYTE_OFFLINE "My brain's offline right now - try again in a bit."
-#define ZELL_BYTE_ON_IT "On it! Check the new tab."
+#define ZELL_BYTE_ON_IT "On it! Watch my panel."
+#define ZELL_BYTE_SUMMARY_READY "Your summary is ready - it's in my panel."
+#define ZELL_BYTE_SUMMARY_FAILED "That summary didn't work out - the details are in my panel."
+#define ZELL_BYTE_PANEL_MAX 8192  /* bytes of his panel: an answer or a summary */
 
 typedef struct { const char *id; int station; float x, y; } zell_byte_place;
 extern const zell_byte_place zell_byte_places[ZELL_BYTE_PLACES];
@@ -81,7 +84,7 @@ typedef struct zell_byte {
     int talk_back;    /* where Escape from the log menus returns */
     int menu_index, menu_hold, scroll;
     char ask[ZELL_BYTE_ASK_MAX + 1];
-    char reply[ZELL_BYTE_SAY_MAX + 1];  /* last answer, for the dialogue panel */
+    char reply[ZELL_BYTE_PANEL_MAX + 1];  /* last answer or summary, for the dialogue panel */
     bool ask_request, list_request, summarize_request, close_request;
     bool ask_pending, offer_pending;
     int64_t ask_sent_ms;
@@ -95,7 +98,8 @@ typedef struct zell_byte {
     zell_byte_logs logs;
     int source_pick, model_pick;
     pid_t list_reap[4];  /* finished or killed list children, reaped without waiting */
-    pid_t summarize_pid; /* the desktop.py helper that opens the tab */
+    pid_t summarize_pid; /* "<logs> summarize", its output read into reply */
+    int summarize_fd;
     int summaries;
 } zell_byte;
 
@@ -119,10 +123,14 @@ bool zell_byte_parse_logs(const char *json, zell_byte_logs *out);
 /* The logs command words (ZELL_BYTE_LOGS, else from ZELL_BYTE_BRAIN, else
  * "kilix-npc-llm logs") into argv, NULL-terminated. Returns the count. */
 int zell_byte_logs_argv(char *buf, size_t cap, char **argv, int max);
-/* python3 <script> --byte-summarize SOURCE MODEL TITLE -- <logs command...>.
+/* <logs command...> summarize --source SOURCE --model MODEL, as argv entries.
  * Returns the count, -1 when an id is unusable or it does not fit. */
-int zell_byte_summarize_argv(const char *script, const char *source, const char *model,
-                             const char *title, char *buf, size_t cap, char **argv, int max);
+int zell_byte_summarize_argv(const char *source, const char *model,
+                             char *buf, size_t cap, char **argv, int max);
+/* What his panel keeps of a finished summary's output: the summary itself,
+ * without the "Byte: ..." progress lines, except the ones that say how it
+ * ended (failed, empty, saved to). In place; out is the same buffer. */
+void zell_byte_tidy_summary(char *text);
 bool zell_byte_valid_id(const char *id);
 /* Byte is the one Enter talks to: in the cave, within ZELL_BYTE_TALK_NEAR,
  * and nearer than the nearest station. */

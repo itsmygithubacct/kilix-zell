@@ -206,9 +206,42 @@ def summarize(ui, path):
         if not target:
             ui.page_text(reason)
             return 'unconverted'
-    ui.open_tab([*npc_command(), 'summarize-file', '--model', model, '--title', path.stem, '--', str(target)],
-                title='Librarian / summary of ' + path.stem[:32])
-    return 'summarizing'
+    command = [*npc_command(), 'summarize-file', '--model', model, '--title', path.stem, '--', str(target)]
+    return show_summary(ui, command, path.stem)
+
+
+def tidy(output):
+    """The summary without the 'Librarian: ...' progress lines, except the
+    ones that say how it ended."""
+    kept = [line for line in output.splitlines()
+            if not line.startswith('Librarian: ') or any(word in line for word in ('failed', 'saved to', 'OCR', 'very long'))]
+    return '\n'.join(kept).strip()
+
+
+def show_summary(ui, command, title, popen=None):
+    """Run the summary here in Zell's panel: progress lines appear as they
+    come, then the summary is shown on its own scrollable page."""
+    popen = popen or subprocess.Popen
+    print(f'Summarizing {title}. This can take a few minutes for a long book.')
+    try:
+        process = popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                        text=True, errors='replace')
+    except OSError as error:
+        ui.page_text(f'Could not start the summary: {error}')
+        return 'failed'
+    output = []
+    for line in process.stdout:
+        output.append(line)
+        if line.startswith('Librarian: '):
+            print(line[len('Librarian: '):].rstrip())
+    process.stdout.close()
+    code = process.wait()
+    text = ''.join(output)
+    if code:
+        ui.page_text(f'SUMMARY OF {title.upper()} FAILED\n\n' + (text.strip() or f'Exit status {code}.'))
+        return 'failed'
+    ui.page_text(f'SUMMARY OF {title.upper()}\n\n' + (tidy(text) or 'The summary came back empty.'))
+    return 'summarized'
 
 
 def document_menu(ui, library, value):

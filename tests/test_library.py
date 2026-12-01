@@ -275,12 +275,31 @@ class ReaderTests(unittest.TestCase):
         npc.write_text('#!/bin/sh\n')
         env = {'ZELL_BYTE_BRAIN': f'{npc} ambient byte.json'}
         ui = FakeUI(self.root/'state', ['summarize', 'ollama:qwen'])
-        with patch.dict(os.environ, env), patch.object(zell_reader.subprocess, 'run', run):
+        ui.summaries = []
+        record = lambda u, command, title: ui.summaries.append(command)
+        with patch.dict(os.environ, env), patch.object(zell_reader.subprocess, 'run', run), \
+                patch.object(zell_reader, 'show_summary', record):
             zell_reader.document_menu(ui, local.Library(ui, 'documents'), str(self.book))
         self.assertEqual(calls, [[str(npc), 'logs', 'list']])
         self.assertEqual(ui.menus[-1][1], [('Qwen (local)', 'ollama:qwen')])
-        self.assertEqual(ui.tabs[-1][0], [str(npc), 'summarize-file', '--model', 'ollama:qwen',
-                                          '--title', 'A_Book', '--', str(self.book)])
+        self.assertEqual(ui.tabs, [])
+        self.assertEqual(ui.summaries[-1], [str(npc), 'summarize-file', '--model', 'ollama:qwen',
+                                            '--title', 'A_Book', '--', str(self.book)])
+
+    def test_summary_shows_in_the_panel(self):
+        script = self.root/'fake-summary'
+        script.write_text('#!/bin/sh\necho "Librarian: reading Book..."\necho\necho "It is about wells."\n'
+                          'echo "Librarian: done in 3 s."\necho "Librarian: saved to /x.md"\n')
+        script.chmod(0o700)
+        ui = FakeUI(self.root/'state')
+        with patch('builtins.print') as shown:
+            self.assertEqual(zell_reader.show_summary(ui, [str(script)], 'Book'), 'summarized')
+        self.assertIn('reading Book...', [c.args[0] for c in shown.call_args_list])
+        self.assertEqual(ui.pages[-1], 'SUMMARY OF BOOK\n\nIt is about wells.\nLibrarian: saved to /x.md')
+        script.write_text('#!/bin/sh\necho "Librarian: the summary failed. boom"\nexit 1\n')
+        with patch('builtins.print'):
+            self.assertEqual(zell_reader.show_summary(ui, [str(script)], 'Book'), 'failed')
+        self.assertIn('boom', ui.pages[-1])
 
     def test_summarize_without_models_explains(self):
         ui = FakeUI(self.root/'state')

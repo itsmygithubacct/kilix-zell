@@ -385,20 +385,26 @@ static void test_logs_argv(const char *fake_logs){
  CHECK(zell_byte_logs_argv(buf,sizeof buf,argv,32)==2&&!strcmp(argv[0],"/x/my-logs")&&!strcmp(argv[1],"logs"));
  setenv("ZELL_BYTE_LOGS",fake_logs,1);
  /* The summary command: argv entries, not shell text. */
- int n=zell_byte_summarize_argv("/zell/tools/desktop.py","journal","ollama:qwen3.5:4b","System journal; $(reboot)",buf,sizeof buf,argv,32);
- CHECK(n==8);
- const char *want[]={"python3","/zell/tools/desktop.py","--byte-summarize","journal","ollama:qwen3.5:4b","System journal; $(reboot)","--",fake_logs};
- for(int i=0;i<8;i++)CHECK(!strcmp(argv[i],want[i]));
- CHECK(argv[8]==NULL);
- CHECK(zell_byte_summarize_argv("/s","-rf","m","t",buf,sizeof buf,argv,32)==-1);
- CHECK(zell_byte_summarize_argv("/s","journal","a b","t",buf,sizeof buf,argv,32)==-1);
- CHECK(zell_byte_summarize_argv("/s","journal","m","t",buf,20,argv,32)==-1);
- CHECK(zell_byte_summarize_argv("/s","journal","m","",buf,sizeof buf,argv,32)==8&&!strcmp(argv[5],"journal"));
+ int n=zell_byte_summarize_argv("journal","ollama:qwen3.5:4b",buf,sizeof buf,argv,32);
+ CHECK(n==6);
+ const char *want[]={fake_logs,"summarize","--source","journal","--model","ollama:qwen3.5:4b"};
+ for(int i=0;i<6;i++)CHECK(!strcmp(argv[i],want[i]));
+ CHECK(argv[6]==NULL);
+ CHECK(zell_byte_summarize_argv("-rf","m",buf,sizeof buf,argv,32)==-1);
+ CHECK(zell_byte_summarize_argv("journal","a b",buf,sizeof buf,argv,32)==-1);
+ CHECK(zell_byte_summarize_argv("journal","m",buf,20,argv,32)==-1);
+ /* The panel keeps the summary and how it ended, not the progress. */
+ char out[256];
+ snprintf(out,sizeof out,"Byte: reading x...\nByte: 3 lines.\n\nDisk full.\nUSB flapping.\n\nByte: done in 2 s.\nByte: saved to /s.md\n");
+ zell_byte_tidy_summary(out);
+ CHECK(!strcmp(out,"Disk full.\nUSB flapping.\n\nByte: saved to /s.md\n"));
+ snprintf(out,sizeof out,"Byte: the summary failed. boom");
+ zell_byte_tidy_summary(out);CHECK(!strcmp(out,"Byte: the summary failed. boom"));
  unsetenv("ZELL_BYTE_BRAIN");
 }
 
-/* The log menus against tests/fake-byte-logs, with a fake python3 on PATH
- * standing in for desktop.py so no real tab opens. */
+/* The log menus against tests/fake-byte-logs, whose summarize prints a
+ * fixed summary that must land in Byte's panel. */
 static void test_log_menus(const char *fake_logs){
  setenv("ZELL_BYTE_BRAIN","/bin/false",1);
  setenv("ZELL_BYTE_LOGS",fake_logs,1);
@@ -431,16 +437,22 @@ static void test_log_menus(const char *fake_logs){
  press(0,false,true,NULL);CHECK(b->talk==ZELL_BYTE_TALK_SOURCES&&b->menu_index==0);
  press(0,true,false,NULL);press(1,false,false,NULL);CHECK(b->menu_index==1);
  press(0,true,false,NULL);
- CHECK(b->summarize_request&&b->talk==ZELL_BYTE_TALK_NONE&&scene.mode==ZELL_MODE_WALK);
+ CHECK(b->summarize_request&&b->talk==ZELL_BYTE_TALK_ASK&&scene.mode==ZELL_MODE_BYTE);
  zell_byte_update(&scene,now);
- CHECK(b->summaries==1&&b->summarize_pid>0&&!strcmp(b->speech,ZELL_BYTE_ON_IT));
+ CHECK(b->summaries==1&&b->summarize_pid>0&&b->summarize_fd>=0&&!strcmp(b->speech,ZELL_BYTE_ON_IT));
+ CHECK(!strncmp(b->reply,"Byte: summarizing System journal",32));
+ /* No asks while it streams. */
+ b->ask_request=true;snprintf(b->ask,sizeof b->ask,"hi");zell_byte_update(&scene,now);
+ CHECK(!b->ask_pending&&!b->ask[0]);
  for(int i=0;i<500&&b->summarize_pid>0;i++){usleep(10000);zell_byte_update(&scene,now);}
- CHECK(b->summarize_pid==0&&!strcmp(b->speech,ZELL_BYTE_ON_IT));
- f=fopen(record,"r");CHECK(f!=NULL);
- char got[2048];size_t len=fread(got,1,sizeof got-1,f);got[len]=0;fclose(f);
- char want[8400];char script[4096];CHECK(zell_runtime_tool_path(script,sizeof script,"desktop.py"));
- snprintf(want,sizeof want,"%s\n--byte-summarize\njournal\nollama:qwen3.5:4b\nSystem journal (this boot, warnings)\n--\n%s\n",script,fake_logs);
- CHECK(!strcmp(got,want));
+ CHECK(b->summarize_pid==0&&b->summarize_fd<0&&!strcmp(b->speech,ZELL_BYTE_SUMMARY_READY));
+ CHECK(!strcmp(b->reply,"The journal shows 2 warnings.\n\nByte: saved to /tmp/s.md\n")&&b->scroll==0);
+ /* A failing summary keeps everything it printed. */
+ setenv("FAKE_BYTE_SUMMARY","fail",1);
+ b->summarize_request=true;zell_byte_update(&scene,now);
+ for(int i=0;i<500&&b->summarize_pid>0;i++){usleep(10000);zell_byte_update(&scene,now);}
+ CHECK(!strcmp(b->speech,ZELL_BYTE_SUMMARY_FAILED)&&strstr(b->reply,"Byte: the summary failed. no model")!=NULL);
+ unsetenv("FAKE_BYTE_SUMMARY");
  /* Escape from the source menu goes back to his menu. */
  zell_byte_open(&scene);press(1,false,false,NULL);press(0,true,false,NULL);
  CHECK(run_until(&now,now+5000,listed)&&b->talk==ZELL_BYTE_TALK_SOURCES);
