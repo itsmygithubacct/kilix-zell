@@ -1,0 +1,433 @@
+{
+  "tool": "built-in image generation tool",
+  "use_case": "stylized-concept",
+  "postprocessing": "PIL RGBA conversion and Lanczos resize to 256x256; no retouching.",
+  "assets": [
+    {
+      "id": "wizard",
+      "name": "Wizard",
+      "sheet": "assets/v0.1.0/cast.png",
+      "row": 2,
+      "frame": 1,
+      "crop": [
+        0,
+        440,
+        384,
+        1024
+      ],
+      "reference": "assets/v0.1.2/portraits/references/wizard.png",
+      "file": "wizard.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character: Wizard, elderly kindly human with silver beard, spectacles, indigo and gold star-embroidered pointed hat and robe, blue crystal staff.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-c5fc5d85-d56a-48a1-9e97-2ee6952e6063.png",
+      "bytes": 159107
+    },
+    {
+      "id": "archivist",
+      "name": "Archivist",
+      "sheet": "assets/v0.1.0/cast.png",
+      "row": 2,
+      "frame": 2,
+      "crop": [
+        384,
+        440,
+        768,
+        1024
+      ],
+      "reference": "assets/v0.1.2/portraits/references/archivist.png",
+      "file": "archivist.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Archivist, brown owl humanoid with cream facial disk, round brass spectacles, ochre waistcoat and red bow tie, scrolls. CRITICAL: bare head exactly as in supplied sprite. NO HAT, NO CAP, NO HEAD COVERING. Preserve natural feather tufts or ears.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-201bf00e-153b-4507-8d57-60bc35697857.png",
+      "bytes": 154294
+    },
+    {
+      "id": "administrator",
+      "name": "Administrator",
+      "sheet": "assets/v0.1.0/cast.png",
+      "row": 2,
+      "frame": 3,
+      "crop": [
+        768,
+        440,
+        1152,
+        1024
+      ],
+      "reference": "assets/v0.1.2/portraits/references/administrator.png",
+      "file": "administrator.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character: Administrator, cheerful dwarf woman with copper orange braided hair, brass goggles on head, cream blouse and teal apron, wrench.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-4f28975e-fa72-4a82-82a4-c574f3d44b06.png",
+      "bytes": 146985
+    },
+    {
+      "id": "housekeeper",
+      "name": "Housekeeper",
+      "sheet": "assets/v0.1.0/cast.png",
+      "row": 2,
+      "frame": 4,
+      "crop": [
+        1152,
+        440,
+        1536,
+        1024
+      ],
+      "reference": "assets/v0.1.2/portraits/references/housekeeper.png",
+      "file": "housekeeper.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character: Housekeeper, brown mouse woman with large pink ears, plum dress, white lace apron and cap, brass status gauge.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-7e2676af-8823-418c-a837-9bf7fe88efe3.png",
+      "bytes": 146772
+    },
+    {
+      "id": "dj",
+      "name": "DJ",
+      "sheet": "assets/v0.1.0/workstations.png",
+      "row": 1,
+      "frame": 1,
+      "crop": [
+        0,
+        0,
+        384,
+        512
+      ],
+      "reference": "assets/v0.1.2/portraits/references/dj.png",
+      "file": "dj.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. DJ, orange fox with cream muzzle, black and brass headphones around neck, plum gold-trimmed jacket, vinyl record. CRITICAL: bare head exactly as in supplied sprite. NO HAT, NO CAP, NO HEAD COVERING. Preserve natural feather tufts or ears.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-abc89cbf-dc4f-4ccb-b757-6dc8f5ff65b7.png",
+      "bytes": 128395
+    },
+    {
+      "id": "librarian",
+      "name": "Librarian",
+      "sheet": "assets/v0.1.0/workstations.png",
+      "row": 1,
+      "frame": 2,
+      "crop": [
+        384,
+        0,
+        768,
+        512
+      ],
+      "reference": "assets/v0.1.2/portraits/references/librarian.png",
+      "file": "librarian.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Librarian, cream rabbit with tall pink-lined ears, round spectacles, forest green gold-embroidered robe, books and brass lamp. CRITICAL: bare head exactly as in supplied sprite. NO HAT, NO CAP, NO HEAD COVERING. Preserve natural feather tufts or ears.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-64403ee2-63e7-44af-a705-a3e587aef1a1.png",
+      "bytes": 135211
+    },
+    {
+      "id": "git-wizard",
+      "name": "Git Wizard",
+      "sheet": "assets/v0.1.1/staff.png",
+      "row": 1,
+      "frame": 1,
+      "crop": [
+        0,
+        0,
+        384,
+        512
+      ],
+      "reference": "assets/v0.1.2/portraits/references/git-wizard.png",
+      "file": "git-wizard.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character: Git Wizard, elderly green tortoise mage with round spectacles, burgundy pointed hat and jade burgundy gold-trimmed robe, copper branch staff with three green crystals.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-b71ebd6e-bbe3-4b95-8aea-698eb22b9a3c.png",
+      "bytes": 144267
+    },
+    {
+      "id": "pilot",
+      "name": "Pilot",
+      "sheet": "assets/v0.1.1/staff.png",
+      "row": 2,
+      "frame": 1,
+      "crop": [
+        0,
+        512,
+        384,
+        1024
+      ],
+      "reference": "assets/v0.1.2/portraits/references/pilot.png",
+      "file": "pilot.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Pilot, cheerful orange fox woman, copper hair, brass aviator goggles on brow, teal coat and cream scarf, navigation chart.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-16acf523-7aef-445f-bb82-c054a3edcf5b.png",
+      "bytes": 140416
+    },
+    {
+      "id": "key-master",
+      "name": "Key Master",
+      "sheet": "assets/v0.1.1/key-master.png",
+      "row": 1,
+      "frame": 1,
+      "crop": [
+        0,
+        0,
+        384,
+        1024
+      ],
+      "reference": "assets/v0.1.2/portraits/references/key-master.png",
+      "file": "key-master.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Key Master, small elderly East Asian man, silver hair and small beard, round wire glasses, moss-green work coat, cream shirt, brass key ring.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-bffa8348-a67f-4a9b-8b22-9d1f48930cbc.png",
+      "bytes": 123778
+    },
+    {
+      "id": "gatekeeper",
+      "name": "Gatekeeper",
+      "sheet": "assets/v0.1.1/civic-staff-clean.png",
+      "row": 1,
+      "frame": 1,
+      "crop": [
+        0,
+        0,
+        271,
+        289
+      ],
+      "reference": "assets/v0.1.2/portraits/references/gatekeeper.png",
+      "file": "gatekeeper.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Gatekeeper, stocky elderly man with gray beard, dark green peaked cap and gold-trimmed green coat, large brass key and lantern.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-b0c67399-c5c8-4ee7-bef7-3e66264fba52.png",
+      "bytes": 128096
+    },
+    {
+      "id": "signalman",
+      "name": "Signalman",
+      "sheet": "assets/v0.1.1/civic-staff-clean.png",
+      "row": 2,
+      "frame": 1,
+      "crop": [
+        0,
+        289,
+        271,
+        579
+      ],
+      "reference": "assets/v0.1.2/portraits/references/signalman.png",
+      "file": "signalman.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Signalman, young copper-haired radio operator, hair tied back, teal and brass headset, teal scarf, cream shirt, olive vest, aerial backpack.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-6470290a-0688-4ede-9daf-2057ec2ddaee.png",
+      "bytes": 131414
+    },
+    {
+      "id": "merchant",
+      "name": "Merchant",
+      "sheet": "assets/v0.1.1/civic-staff-clean.png",
+      "row": 3,
+      "frame": 1,
+      "crop": [
+        0,
+        579,
+        271,
+        868
+      ],
+      "reference": "assets/v0.1.2/portraits/references/merchant.png",
+      "file": "merchant.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Merchant, older gray-haired woman with bun and spectacles, cream blouse, russet gold-embroidered waistcoat, parcel and ledger.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-589f23f9-ce96-4ff3-99ae-a734c44105a0.png",
+      "bytes": 136973
+    },
+    {
+      "id": "herald",
+      "name": "Herald",
+      "sheet": "assets/v0.1.1/civic-staff-clean.png",
+      "row": 4,
+      "frame": 1,
+      "crop": [
+        0,
+        868,
+        271,
+        1158
+      ],
+      "reference": "assets/v0.1.2/portraits/references/herald.png",
+      "file": "herald.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Herald, cheerful young brown-haired man, blue feathered cap, cobalt gold-trimmed cape, brass bell and scroll.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-5e94dad7-3838-49ab-98dd-7675745aa51d.png",
+      "bytes": 139787
+    },
+    {
+      "id": "sentinel",
+      "name": "Sentinel",
+      "sheet": "assets/v0.1.1/civic-staff-clean.png",
+      "row": 5,
+      "frame": 1,
+      "crop": [
+        0,
+        1158,
+        271,
+        1448
+      ],
+      "reference": "assets/v0.1.2/portraits/references/sentinel.png",
+      "file": "sentinel.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Sentinel, calm young brown-haired woman with ponytail, charcoal armor, teal scarf and cape, round teal gold leaf-emblem shield.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-603f3128-f16c-4313-9c67-f161d906d37e.png",
+      "bytes": 124194
+    },
+    {
+      "id": "porter",
+      "name": "Porter",
+      "sheet": "assets/v0.1.1/craft-staff.png",
+      "row": 1,
+      "frame": 1,
+      "crop": [
+        0,
+        0,
+        271,
+        289
+      ],
+      "reference": "assets/v0.1.2/portraits/references/porter.png",
+      "file": "porter.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Porter, stocky friendly brown-haired bearded man, cream rolled-sleeve shirt and olive overalls, wooden crate.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-6508b59d-0281-4e70-b95d-3337d0606f82.png",
+      "bytes": 129999
+    },
+    {
+      "id": "laundress",
+      "name": "Laundress",
+      "sheet": "assets/v0.1.1/craft-staff.png",
+      "row": 2,
+      "frame": 1,
+      "crop": [
+        0,
+        289,
+        271,
+        579
+      ],
+      "reference": "assets/v0.1.2/portraits/references/laundress.png",
+      "file": "laundress.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Laundress, older gray-haired woman with bun and blue headscarf, indigo dress and cream apron, copper disk platter and brush.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-3511dbbb-e78a-4ddd-87ae-de0cb391b3bd.png",
+      "bytes": 135153
+    },
+    {
+      "id": "timekeeper",
+      "name": "Timekeeper",
+      "sheet": "assets/v0.1.1/craft-staff.png",
+      "row": 3,
+      "frame": 1,
+      "crop": [
+        0,
+        579,
+        271,
+        868
+      ],
+      "reference": "assets/v0.1.2/portraits/references/timekeeper.png",
+      "file": "timekeeper.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Timekeeper, elderly balding man with white side hair, white mustache and beard, spectacles, maroon waistcoat and cream shirt, golden pocket watch.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-ea268ff6-7d09-4cba-93cd-802fe17c61eb.png",
+      "bytes": 133472
+    },
+    {
+      "id": "vault-keeper",
+      "name": "Vault Keeper",
+      "sheet": "assets/v0.1.1/craft-staff.png",
+      "row": 4,
+      "frame": 1,
+      "crop": [
+        0,
+        868,
+        271,
+        1158
+      ],
+      "reference": "assets/v0.1.2/portraits/references/vault-keeper.png",
+      "file": "vault-keeper.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Vault Keeper, dignified brown-haired woman with braided bun, forest-green robe with gold embroidery, cream inner garment, clasped book and bronze lock medallion.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-1a2d9a7e-6cdb-463e-a820-2a2306be5a29.png",
+      "bytes": 119905
+    },
+    {
+      "id": "tinkerer",
+      "name": "Tinkerer",
+      "sheet": "assets/v0.1.1/craft-staff.png",
+      "row": 5,
+      "frame": 1,
+      "crop": [
+        0,
+        1158,
+        271,
+        1448
+      ],
+      "reference": "assets/v0.1.2/portraits/references/tinkerer.png",
+      "file": "tinkerer.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Tinkerer, young brown-haired woman with ponytail, goggles on head, orange scarf, blue work clothes, adjustable wrench.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-037a43a3-c2d6-475f-b5e6-d0ab0640d616.png",
+      "bytes": 130887
+    },
+    {
+      "id": "byte",
+      "name": "Byte",
+      "sheet": "assets/v0.1.1/geek.png",
+      "row": 5,
+      "frame": 1,
+      "crop": [
+        0,
+        1024,
+        256,
+        1280
+      ],
+      "reference": "assets/v0.1.2/portraits/references/byte.png",
+      "file": "byte.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Byte, friendly young man with messy dark brown hair, thick round dark glasses, muted teal hoodie with tiny gold circuit motif, USB lanyard, cream coffee mug.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-5c248a69-ad07-4223-9a51-ca7b7c2e72a3.png",
+      "bytes": 112201
+    },
+    {
+      "id": "d3",
+      "name": "d3",
+      "sheet": "assets/v0.1.1/gamer.png",
+      "row": 5,
+      "frame": 1,
+      "crop": [
+        0,
+        1024,
+        256,
+        1280
+      ],
+      "reference": "assets/v0.1.2/portraits/references/d3.png",
+      "file": "d3.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. d3, confident young adult human gamer, spiky magenta hair with cyan streak, colorful gaming headset with boom microphone, charcoal jersey with cyan and lime trim, fingerless gloves and controller. No glasses.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-b6e49fea-4e69-4e8d-9aae-ea1dee100089.png",
+      "bytes": 126918
+    },
+    {
+      "id": "kilix",
+      "name": "Kilix",
+      "sheet": "assets/v0.1.0/walk.png",
+      "row": 1,
+      "frame": 1,
+      "crop": [
+        0,
+        0,
+        311,
+        315
+      ],
+      "reference": "assets/v0.1.2/portraits/references/kilix.png",
+      "file": "kilix.png",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character:  Match only the attached sprite, not earlier generated portraits. Do not add any hat or headgear unless visible in this exact reference. Kilix, adorable orange cat adventurer with cream muzzle, large expressive eyes, green pointed cap with ears poking out, green tunic, leather straps and small shield.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-d34aa72c-c9ba-4601-b1c5-d4e6e4abb198.png",
+      "bytes": 134287,
+      "edits": [
+        {
+          "prompt": "Use case: precise-object-edit. Image 1 is the existing Kilix dialogue portrait, EDIT TARGET. Image 2 is the exact replacement shield used by the game, authoritative SHIELD REFERENCE. Change ONLY the shield in the lower left of image 1. Replace its entire face, rim and emblem with the shield in image 2: hammered bronze polygonal rim, charcoal dark face, orange and gold flame-shaped seated cat silhouette. Fit this replacement into the same shield position and perspective, maintaining the portrait's painterly texture. Remove all old shield symbols completely. NO triangles, triangular cluster, Triforce-like symbol, winged crest, or Zelda-like insignia anywhere. Preserve everything else exactly: orange cat face, expression, eyes, fur, whiskers, ears, green hat and tunic, straps, buckle, sword, pose, framing, lighting, dark teal background. Single square portrait, no text or frame.",
+          "reference_images": [
+            "assets/v0.1.2/portraits/kilix.png",
+            "assets/v0.1.1/fire-cat-shield.png"
+          ],
+          "previous_generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-d7b88600-0a79-454f-8295-d49b57249e79.png",
+          "generated_source": "/home/pleb/.codex/generated_images/01a232c6-88cb-79a3-bbfa-173af9e2768d/exec-d34aa72c-c9ba-4601-b1c5-d4e6e4abb198.png",
+          "change": "Replaced original shield and its insignia with runtime bronze fire-cat shield. Rest of portrait retained visually."
+        }
+      ],
+      "shield_reference": "assets/v0.1.1/fire-cat-shield.png"
+    }
+  ],
+  "rejected_attempts": [
+    {
+      "id": "archivist",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character: Archivist, brown owl humanoid with cream facial disk, round brass spectacles, ochre waistcoat and red bow tie, scrolls.",
+      "reason": "Added a hat absent from the sprite; regenerated."
+    },
+    {
+      "id": "dj",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character: DJ, orange fox with cream muzzle, black and brass headphones around neck, plum gold-trimmed jacket, vinyl record.",
+      "reason": "Added a hat absent from the sprite; regenerated."
+    },
+    {
+      "id": "librarian",
+      "prompt": "Use case: stylized-concept. Create one square classic fantasy RPG dialogue portrait for Zell. The supplied image is the character identity and painted style reference: match face, species, hair, costume colors and visible accessories faithfully. Head and shoulders close-up, front or three-quarter view facing slightly toward image right toward dialogue text, expressive friendly face. Rich warm hand-painted storybook game art, fine dark outlines, amber highlights, muted teal shadows, same palette and character proportions as the reference. Simple dark-teal vignette background centered on #10232c. Complete ears and hat within canvas. No text, lettering, frame, border, watermark, scenery or additional characters. A single portrait, not a sprite sheet. Character: Librarian, cream rabbit with tall pink-lined ears, round spectacles, forest green gold-embroidered robe, books and brass lamp.",
+      "reason": "Added a hat absent from the sprite; regenerated."
+    }
+  ]
+}

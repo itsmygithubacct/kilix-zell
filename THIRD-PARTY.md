@@ -116,3 +116,13 @@ Byte's sprite atlas (`assets/v0.1.1/geek.png`) and speech bubble frame
 (`assets/v0.1.1/geek-speech-bubble.png`) were generated with the built-in
 image generation tool. Prompts are recorded under their file names in
 `assets/v0.1.1/os-art-prompts.json`.
+
+## Zell 0.1.2 dialogue portraits
+
+The 22 portraits in `assets/v0.1.2/portraits/` were created with the
+built-in image generation tool, prompts in assets/v0.1.2/portraits/prompts.json.
+Character identities and costumes reference the existing generated sprite
+atlases in `assets/v0.1.0/` and `assets/v0.1.1/`. PIL was used to crop
+reference frames, convert and resize portraits to 256×256 RGBA, and assemble
+the labeled contact sheet. No existing busts were reused. Source mappings
+and validation details are recorded in `assets/v0.1.2/portraits/REPORT.md`.
