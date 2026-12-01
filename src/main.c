@@ -1100,6 +1100,7 @@ static int run_scene(void)
         if (proc.active) {
             pump(&proc, &turn, &scene);
         }
+        if(scene.desktop)zell_byte_update(&scene,now_ms());
         sync_voice(&scene, &speech, &spoken);
         dictation_sync(&dictation,&scene);
         sync_history(&scene);
@@ -1110,6 +1111,7 @@ static int run_scene(void)
     }
 
     dictation_stop(&dictation);
+    zell_byte_shutdown(&scene.byte);
     zell_theater_shutdown();
     service_stop(&vitals);
     service_stop(&service);

@@ -92,3 +92,10 @@ The cave, cast, workstation sheet and walk atlas were generated for this
 version with the built-in image generation tool. Source PNGs and production
 prompts live under `assets/v0.1.0`. They are compiled separately from the legacy
 Shellda and Kilix Land assets. Kilix wears a green fantasy adventurer outfit.
+
+## Byte (wandering geek) artwork
+
+Byte's sprite atlas (`assets/v0.1.1/geek.png`) and speech bubble frame
+(`assets/v0.1.1/geek-speech-bubble.png`) were generated with the built-in
+image generation tool. Prompts are recorded under their file names in
+`assets/v0.1.1/os-art-prompts.json`.
