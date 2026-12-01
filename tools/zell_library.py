@@ -21,7 +21,8 @@ def guide(ui,kind):
         +('Select a track to open Kilix Amp. YouTube creators and playlists live in the separate Playlists and creators menu.'
           if kind=='music' else 'Select an item to read it. Documents open in kilix-pdf in a new tab, at the page where you '
           'stopped; EPUB, Word, ODT, RTF, HTML and DjVu files are converted to PDF first when calibre, LibreOffice, pandoc '
-          'or djvulibre is installed. For scanned PDFs/images, use the Librarian OCR actions first. '
+          'or djvulibre is installed. Summarize with an LLM asks any model Byte can use for a summary, in a read-only sandbox. '
+          'For scanned PDFs/images, use the Librarian OCR actions first. '
           'Read aloud and audiobook export currently accept TXT or Markdown; convert other formats to text first.'))
 
 class Library:

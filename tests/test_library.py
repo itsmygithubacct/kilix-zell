@@ -201,7 +201,7 @@ class ReaderTests(unittest.TestCase):
         ui = FakeUI(self.root/'state', ['markdown'])
         zell_reader.document_menu(ui, local.Library(ui, 'documents'), str(self.book))
         self.assertEqual(ui.runs[-1], ['kilix', 'app', 'run', 'kilix-pdf-conversion', '--', str(self.book)])
-        self.assertEqual([v for _, v in ui.menus[-1][1]], ['open', 'markdown', 'ocr', 'where', 'remove'])
+        self.assertEqual([v for _, v in ui.menus[-1][1]], ['open', 'markdown', 'ocr', 'summarize', 'where', 'remove'])
         zell_reader.reading_dir(ui.BASE).mkdir(parents=True, exist_ok=True)
         (zell_reader.reading_dir(ui.BASE)/(zell_reader.key(self.book)+'.page')).write_text('4')
         ui.answers = ['start']
@@ -263,5 +263,35 @@ class ReaderTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1]/'src/desktop.c').read_text()
         row = next(line for line in source.splitlines() if line.lstrip().startswith('{"Continue reading"'))
         self.assertEqual(row.count('","')+1, len(desktop.LIBRARY_ACTIONS))
+
+    def test_summarize_asks_for_a_model_then_opens_a_tab(self):
+        listed = '{"sources":[],"models":[{"id":"ollama:qwen","title":"Qwen (local)"},{"id":"-x","title":"bad"}]}'
+        calls = []
+
+        def run(argv, **kw):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, listed, '')
+        npc = self.root/'kilix-npc-llm'
+        npc.write_text('#!/bin/sh\n')
+        env = {'ZELL_BYTE_BRAIN': f'{npc} ambient byte.json'}
+        ui = FakeUI(self.root/'state', ['summarize', 'ollama:qwen'])
+        with patch.dict(os.environ, env), patch.object(zell_reader.subprocess, 'run', run):
+            zell_reader.document_menu(ui, local.Library(ui, 'documents'), str(self.book))
+        self.assertEqual(calls, [[str(npc), 'logs', 'list']])
+        self.assertEqual(ui.menus[-1][1], [('Qwen (local)', 'ollama:qwen')])
+        self.assertEqual(ui.tabs[-1][0], [str(npc), 'summarize-file', '--model', 'ollama:qwen',
+                                          '--title', 'A_Book', '--', str(self.book)])
+
+    def test_summarize_without_models_explains(self):
+        ui = FakeUI(self.root/'state')
+        with patch.object(zell_reader, 'summary_models', lambda: (None, 'No model is available to summarize with.')):
+            self.assertEqual(zell_reader.summarize(ui, self.book), 'no-models')
+        self.assertEqual((ui.pages[-1], ui.tabs), ('No model is available to summarize with.', []))
+
+    def test_npc_command(self):
+        self.assertEqual(zell_reader.npc_command({'ZELL_BYTE_LOGS': '/a/kilix-npc-llm logs'}), ['/a/kilix-npc-llm'])
+        self.assertEqual(zell_reader.npc_command({'ZELL_BYTE_BRAIN': 'python3 /b/kilix-npc-llm ambient x.json'}),
+                         ['python3', '/b/kilix-npc-llm'])
+        self.assertEqual(zell_reader.npc_command({}), ['kilix-npc-llm'])
 
 if __name__=='__main__':unittest.main()

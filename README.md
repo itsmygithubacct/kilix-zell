@@ -613,6 +613,10 @@ Word, ODT, RTF and HTML files are converted to a cached PDF under
 `state/library-pdf/` with calibre's `ebook-convert`, LibreOffice or pandoc,
 and DjVu with `ddjvu`; the cache is rebuilt when the original changes, and
 your place is kept against the original. Without a converter the Librarian
-says which to install and offers the desktop application. Text and Markdown
+says which to install and offers the desktop application. **Summarize with
+an LLM** lists the same models Byte offers for logs (`kilix-npc-llm logs
+list`), then runs `kilix-npc-llm summarize-file` in a new tab: kilix-harness's
+summarizer in the read-only sandbox, part by part for long books. The program
+is found as Byte finds it (`ZELL_BYTE_LOGS`, `ZELL_BYTE_BRAIN`, then `PATH`). Text and Markdown
 keep the quick preview.
 

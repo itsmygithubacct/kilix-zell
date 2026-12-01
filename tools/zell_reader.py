@@ -153,6 +153,64 @@ def open_document(ui, path, *, from_start=False, kind='documents'):
     return 'opened'
 
 
+def npc_command(environ=None):
+    """kilix-npc-llm's program, found as Byte finds it: ZELL_BYTE_LOGS (its
+    words before 'logs'), then ZELL_BYTE_BRAIN up to the word ending in
+    kilix-npc-llm, then kilix-npc-llm on PATH."""
+    environ = os.environ if environ is None else environ
+    words = environ.get('ZELL_BYTE_LOGS', '').split()
+    if words:
+        return words[:words.index('logs')] if 'logs' in words else words
+    words = environ.get('ZELL_BYTE_BRAIN', '').split()
+    for index, word in enumerate(words):
+        if word.endswith('kilix-npc-llm'):
+            return words[:index + 1]
+    return ['kilix-npc-llm']
+
+
+def summary_models(run=None, environ=None):
+    """[(title, id)] of the models that can summarize, or (None, reason)."""
+    import json
+    run = run or subprocess.run
+    command = npc_command(environ)
+    if not shutil.which(command[-1]) and not Path(command[-1]).is_file():
+        return None, 'kilix-npc-llm is not installed, so the Librarian has no models to ask.'
+    try:
+        result = run([*command, 'logs', 'list'], capture_output=True, text=True, timeout=10, check=False)
+        listed = json.loads(result.stdout).get('models', [])
+    except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
+        return None, 'The model list came back garbled.'
+    found = [(m['title'], m['id']) for m in listed if isinstance(m, dict)
+             and isinstance(m.get('id'), str) and isinstance(m.get('title'), str)
+             and m['id'] and not m['id'].startswith('-') and len(m['id']) < 96]
+    return (found, None) if found else (None, 'No model is available to summarize with.')
+
+
+def summarize(ui, path):
+    """Ask for a model, then summarize the document in a new tab."""
+    path = Path(path)
+    if not path.is_file():
+        ui.page_text('This file is unavailable. Reconnect its disk or add the new location.')
+        return 'missing'
+    found, reason = summary_models()
+    if not found:
+        ui.page_text(reason)
+        return 'no-models'
+    model = ui.choose(f'Summarize {path.stem[:40]} with', found)
+    if not model:
+        return None
+    target = path
+    if path.suffix.lower() not in TEXT | {PDF}:
+        print(f'Preparing {path.name}...')
+        target, reason = converted_pdf(ui.BASE, path)
+        if not target:
+            ui.page_text(reason)
+            return 'unconverted'
+    ui.open_tab([*npc_command(), 'summarize-file', '--model', model, '--title', path.stem, '--', str(target)],
+                title='Librarian / summary of ' + path.stem[:32])
+    return 'summarizing'
+
+
 def document_menu(ui, library, value):
     """What can be done with one document, most likely first."""
     path = Path(value)
@@ -169,10 +227,13 @@ def document_menu(ui, library, value):
     if suffix == PDF:
         entries.append(('Convert to Markdown (kilix-pdf converter)', 'markdown'))
         entries.append(('Make a searchable copy (OCR)', 'ocr'))
+    entries.append(('Summarize with an LLM (choose the model)', 'summarize'))
     entries += [('Show location', 'where'), ('Remove from library (keep the file)', 'remove')]
     operation = ui.choose(describe(ui.BASE, path), entries)
     if operation in {'open', 'start'}:
         open_document(ui, path, from_start=operation == 'start')
+    elif operation == 'summarize':
+        summarize(ui, path)
     elif operation == 'speak':
         ui.library(4, path)
     elif operation == 'markdown':
