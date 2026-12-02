@@ -57,6 +57,10 @@ tab as `kilix-billiards --match --renderer=auto`; a build inside its checkout
 gets `KILIX_BILLIARDS_DATA_DIR` set to the checkout so it finds `content/`.
 With none of these, the station window says how to set `ZELL_BILLIARDS`.
 
+The **potted plant** against the pillar right of the bookshelf opens Plant
+Grower (`kilix games play pleb-plant-grower`) in a new tab. Stand on the floor
+to its right, by the left cabinet, and press Enter, or click it.
+
 ## Start
 
 ```sh

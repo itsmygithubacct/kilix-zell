@@ -407,10 +407,55 @@ static void desktop_arcade_screen(const zell_scene *s,sr_canvas *c,int cx,int cy
   }
  }
 }
+/* The Game Room's potted plant: a brass-banded wooden tub, dark soil and a
+ * bush of broad leaves that sway a pixel or two in the lamplight. Rects,
+ * circles and ellipses only, which every renderer draws. */
+static void desktop_plant(const zell_scene *s,sr_canvas *c,int cx,int cy,bool lit){
+ float x=(float)(ZELL_PLANT_X-cx),y=(float)(ZELL_PLANT_FOOT-cy);
+ sr_fill_ellipse(c,x+3,y,30,7,0x1a0f08u,.45f);
+ sr_fill_ellipse(c,x,y-62,44,44,0xffc860u,lit?.16f:.07f);
+ /* The tub tapers a pixel a row from rim to foot. */
+ for(int r=0;r<34;r++){
+  float half=21.f-(float)r*.18f;
+  sr_fill_rect(c,x-half,y-34+(float)r,half*2,1,r%9<1?0x5a3018u:0x6e3c1fu,1);
+ }
+ for(int k=-2;k<=2;k++)sr_fill_rect(c,x+(float)k*8-1,y-32,1,30,0x4a2611u,.5f);
+ sr_fill_rect(c,x-19,y-25,38,4,0xc48a2eu,1);sr_fill_rect(c,x-18,y-11,36,4,0xc48a2eu,1);
+ sr_fill_rect(c,x-19,y-25,38,1,0xf6cc72u,.85f);sr_fill_rect(c,x-18,y-11,36,1,0xf6cc72u,.85f);
+ sr_fill_circle(c,x-14,y-23,1.3f,0xfff0b0u,1);sr_fill_circle(c,x+14,y-23,1.3f,0xfff0b0u,1);
+ sr_fill_rect(c,x-23,y-40,46,7,0xa8742au,1);
+ sr_fill_rect(c,x-23,y-40,46,1,0xffd77au,.9f);sr_fill_rect(c,x-23,y-34,46,1,0x5a3a14u,.8f);
+ sr_fill_ellipse(c,x,y-40,19,3,0x24160cu,1);
+ /* Stems: chains of dots from the soil to each leaf, then the leaf itself,
+  * darker underneath and lit on its upper edge. */
+ static const struct { float dx,dy,rx,ry; uint32_t rgb; } leaves[]={
+  {-30,-58,13,7,0x2b5f2au},{30,-60,13,7,0x2b5f2au},{-22,-82,12,8,0x377a34u},{24,-84,12,8,0x377a34u},
+  {-36,-74,11,6,0x2f6a2du},{36,-76,11,6,0x2f6a2du},{-10,-100,10,9,0x47933fu},{12,-98,10,9,0x47933fu},
+  {0,-70,12,9,0x55a84bu},{-14,-60,10,7,0x4a9a42u},{15,-62,10,7,0x4a9a42u},{1,-112,8,8,0x5fb653u}};
+ float t=(float)s->flame_tick*.045f;
+ for(size_t i=0;i<sizeof leaves/sizeof *leaves;i++){
+  float sway=1.7f*sinf(t+(float)i*1.3f)*(-leaves[i].dy/110.f);
+  float lx=x+leaves[i].dx+sway,ly=y+leaves[i].dy;
+  for(int k=1;k<8;k++){
+   float f=(float)k/8.f;
+   sr_fill_circle(c,x+(lx-x)*f*.85f,y-40+(ly-(y-40))*f*.85f,1.2f,0x2c5a22u,1);
+  }
+ }
+ for(size_t i=0;i<sizeof leaves/sizeof *leaves;i++){
+  float sway=1.7f*sinf(t+(float)i*1.3f)*(-leaves[i].dy/110.f);
+  float lx=x+leaves[i].dx+sway,ly=y+leaves[i].dy;
+  sr_fill_ellipse(c,lx,ly+1,leaves[i].rx,leaves[i].ry,0x1e4220u,.9f);
+  sr_fill_ellipse(c,lx,ly,leaves[i].rx-1,leaves[i].ry-1,leaves[i].rgb,1);
+  sr_fill_ellipse(c,lx-leaves[i].rx*.2f,ly-leaves[i].ry*.35f,leaves[i].rx*.55f,leaves[i].ry*.3f,0xb4e07au,.35f);
+  sr_fill_rect(c,lx-leaves[i].rx*.7f,ly,leaves[i].rx*1.4f,1,0x9fd06cu,.35f);
+ }
+}
 static bool desktop_npc_shown(const zell_scene *s,const zell_byte *b);
 static void desktop_npc(const zell_scene *s,const zell_byte *b,sr_canvas *c,int cx,int cy);
 static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool front){
  int near=zell_desktop_near(s);
+ /* The plant stands at the wall: behind him unless he is behind it. */
+ if(s->room==5&&(s->y<(float)ZELL_PLANT_FOOT)==front)desktop_plant(s,c,cx,cy,near==ZELL_POTTED_PLANT);
  /* The Game Room's cabinets play their games' attract screens. */
  if(!front&&s->room==5){
   static const int cabinets[ZELL_ARCADES]={ZELL_LANDER_ARCADE,ZELL_PUZZLLM_ARCADE,ZELL_TANKS_ARCADE};
@@ -432,10 +477,13 @@ static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
   }
   /* The stool and cabinet are painted in the room. Mark them only when near:
    * the glow on the floor under him, the labels over the furniture. */
-  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_POOL_TABLE){
+  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_POOL_TABLE||i==ZELL_POTTED_PLANT){
    if(!zell_desktop_station_visible(s,i)||i!=near||s->seat_ticks>0)continue;
    int x=(int)(zell_stations[i].x*ZELL_WORLD_W)-cx,y=(int)(zell_stations[i].y*ZELL_WORLD_H)-cy;
    if(!front)sr_fill_ellipse(c,(float)x,(float)y,40,6,0x80e5c4u,.65f);
+   else if(i==ZELL_POTTED_PLANT){
+    desktop_label(c,ZELL_PLANT_X-cx,ZELL_PLANT_FOOT-cy-158,"Plant Grower",0xb9f8dbu);desktop_label(c,ZELL_PLANT_X-cx,ZELL_PLANT_FOOT-cy-133,"Enter: play",0xa8f3d5u);
+   }
    else if(i==ZELL_POOL_TABLE){
     /* Over the table's apron: below his feet is the pinball's front, which
      * stands over him. */

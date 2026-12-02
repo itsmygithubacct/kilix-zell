@@ -1497,6 +1497,82 @@ static void test_portraits(void){
     assert(zell_desktop_answer_scroll_limit(960,558,answer)>zell_answer_scroll_limit(960,558,answer));
     assert(zell_desktop_answer_scroll_limit(320,198,answer)==zell_answer_scroll_limit(320,198,answer));
 }
+/* The potted plant opens Plant Grower: an object station drawn over the room. */
+static void test_potted_plant(void){
+    zell_scene s;
+    zell_controls enter={.confirm=true};
+    float px=zell_stations[ZELL_POTTED_PLANT].x*ZELL_WORLD_W,py=zell_stations[ZELL_POTTED_PLANT].y*ZELL_WORLD_H;
+    place_room(&s,5,px,py);
+    for(int room=0;room<=ZELL_DOWNSTAIRS_ROOMS;room++){
+        s.room=room;assert(zell_desktop_station_visible(&s,ZELL_POTTED_PLANT)==(room==5));
+    }
+    s.room=5;
+    assert(!strcmp(zell_stations[ZELL_POTTED_PLANT].name,"Potted plant")&&zell_stations[ZELL_POTTED_PLANT].art<0);
+    assert(zell_desktop_actions(ZELL_POTTED_PLANT)==1&&!strcmp(zell_desktop_action(ZELL_POTTED_PLANT,0),"Grow a plant (Plant Grower)"));
+    assert(zell_station_portrait(ZELL_POTTED_PLANT)==ZELL_PORTRAIT_NONE);
+    /* The pot blocks him; its point is open and his own. */
+    assert(zell_desktop_blocked(&s,(float)ZELL_PLANT_X,(float)ZELL_PLANT_FOOT-4.f));
+    assert(zell_desktop_blocked(&s,380.f,400.f));
+    assert(!zell_desktop_blocked(&s,px,py)&&zell_desktop_near(&s)==ZELL_POTTED_PLANT);
+    /* Clear of the other Game Room stations: their points, the cabinets'
+     * bodies, the setup screen, the pool table, and no other point is nearer. */
+    for(int st=0;st<ZELL_STATIONS;st++){
+        if(st==ZELL_POTTED_PLANT||!zell_desktop_station_visible(&s,st))continue;
+        float sx=zell_stations[st].x*ZELL_WORLD_W,sy=zell_stations[st].y*ZELL_WORLD_H;
+        assert(!zell_plant_hit((int)sx,(int)sy));
+        assert((sx-px)*(sx-px)+(sy-py)*(sy-py)>60.f*60.f);
+        zell_rect body=zell_arcade_body(st);
+        if(body.w)assert(ZELL_PLANT_X+46<=body.x||ZELL_PLANT_X-46>=body.x+body.w);
+        assert(!zell_pool_table_hit((int)px,(int)py));
+    }
+    assert(!zell_plant_hit(ZELL_ARCADE_SETUP_X,ZELL_ARCADE_SETUP_Y)&&!zell_pool_table_hit(ZELL_PLANT_X,ZELL_PLANT_FOOT-20));
+    /* Its blocker touches no other Game Room blocker but the wall it stands on. */
+    {
+        int room;float x0,y0,x1,y1,mine=0;
+        for(int i=0;zell_desktop_block_table(i,&room,&x0,&y0,&x1,&y1);i++){
+            if(room!=5||y1<=380.f)continue;
+            bool plant=x0==368.f&&y0==380.f&&y1==414.f;
+            if(plant){mine++;continue;}
+            assert(x1<=368.f||x0>=448.f||y0>=414.f||y1<=380.f||(x0==60.f&&x1==368.f));
+        }
+        assert(mine==1);
+    }
+    /* Walk from the stairs up the open middle, then left along the cabinets. */
+    place_room(&s,5,768.f,(float)ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y);
+    {
+        zell_controls left={.move_x=-1},up={.move_y=-1};
+        for(int i=0;i<400&&s.y>py;i++)zell_scene_tick(&s,&up);
+        for(int i=0;i<400&&s.x>px;i++)zell_scene_tick(&s,&left);
+        assert(fabsf(s.x-px)<12.f&&fabsf(s.y-py)<12.f);
+    }
+    assert(zell_desktop_near(&s)==ZELL_POTTED_PLANT);
+    zell_scene_tick(&s,&enter);
+    assert(s.station==ZELL_POTTED_PLANT&&s.desktop_launch&&s.mode==ZELL_MODE_DESK);
+    /* A click on its leaves or pot opens it; the floor beside it does not. */
+    place_room(&s,5,768.f,700.f);zell_room_view_identity(&s);s.mouse_valid=true;
+    click_world(&s,(float)ZELL_PLANT_X,(float)ZELL_PLANT_FOOT-80.f);
+    assert(zell_desktop_click(&s)&&s.station==ZELL_POTTED_PLANT&&s.desktop_launch);
+    place_room(&s,5,768.f,700.f);zell_room_view_identity(&s);s.mouse_valid=true;
+    click_world(&s,(float)ZELL_PLANT_X,(float)ZELL_PLANT_FOOT+40.f);
+    assert(!zell_desktop_click(&s)||s.station!=ZELL_POTTED_PLANT);
+#ifndef ZELL_RENDER_NEURONTE
+    /* The leaves sway: two ticks a second apart draw the plant differently. */
+    {
+        sr_canvas a,b;assert(sr_canvas_init(&a,s.width,s.height)&&sr_canvas_init(&b,s.width,s.height));
+        place_room(&s,5,768.f,700.f);s.flame_tick=0;zell_draw(&s,&a);s.flame_tick=35;zell_draw(&s,&b);
+        float x0,y0;zell_world_to_screen(&s,(float)ZELL_PLANT_X-48.f,(float)ZELL_PLANT_FOOT-122.f,&x0,&y0);
+        int changed=0;
+        for(int y=(int)y0;y<(int)y0+80;y++)for(int x=(int)x0;x<(int)x0+96;x++)changed+=a.px[y*a.w+x]!=b.px[y*a.w+x];
+        assert(changed>20);
+        sr_canvas_free(&a);sr_canvas_free(&b);
+    }
+#endif
+    /* The launcher finds it from the cave. */
+    place_room(&s,0,768.f,600.f);
+    s.mode=ZELL_MODE_LAUNCHER;s.menu_index=0;s.menu_hold=0;
+    snprintf(s.launcher_query,sizeof s.launcher_query,"Potted plant");
+    assert(zell_desktop_launcher_station(&s,0)==ZELL_POTTED_PLANT);
+}
 /* The pool table opens Kilix Billiards: an object station, no portrait. */
 static void test_pool_table(void){
     zell_scene s;
@@ -1747,7 +1823,7 @@ static void test_four_rooms(void){
     const int hatches[4]={ZELL_GAME_HATCH,ZELL_THEATER_HATCH,ZELL_MEDITATION_HATCH,ZELL_LIBRARY_HATCH};
     const float xs[4]={.30f,.46f,.62f,.78f};
     /* The meditation room adds the Bonsai computer desk to its three. */
-    const int expect_blocks[4]={20,3,4,3};
+    const int expect_blocks[4]={21,3,4,3};
     const float floors[4]={380.f,735.f,400.f,400.f};
     float sx,sy,wx,wy;
     assert(ZELL_ART_GAME_ROOM==ZELL_ART_WORKSHOP_STOOL+1);
@@ -4747,6 +4823,7 @@ int main(void) {
     test_portraits();
     test_arcade_screens();
     test_pool_table();
+    test_potted_plant();
     test_meditation_bonsai_computer();
     test_game_room();
     test_fleet_board();

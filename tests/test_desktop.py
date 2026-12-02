@@ -296,6 +296,17 @@ class OpenTabEnvironment(unittest.TestCase):
         command=run.call_args.args[0]
         self.assertEqual(command[command.index('--')+1],sys.executable)
 
+class PottedPlant(unittest.TestCase):
+    def test_plant_opens_plant_grower(self):
+        calls=[]
+        def run(argv,**kw):
+            calls.append(argv);return subprocess.CompletedProcess(argv,0,'','')
+        with patch('builtins.print'),patch.object(d.subprocess,'run',side_effect=run),\
+             patch.object(d,'open_tab',return_value=0) as tab:
+            self.assertEqual(d.desktop(65,0),0)
+        self.assertEqual(calls,[['kilix','games','play','pleb-plant-grower','--setup-only']])
+        tab.assert_called_once_with(['kilix','games','play','pleb-plant-grower'],title='Plant Grower')
+
 class Billiards(unittest.TestCase):
     """The Game Room's pool table runs a local Kilix Billiards build."""
     def setUp(self):

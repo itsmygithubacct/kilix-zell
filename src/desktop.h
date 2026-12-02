@@ -10,7 +10,7 @@
 #define ZELL_ROOM_VITALS_H 38
 #define ZELL_ROOM_HUD_BOTTOM (ZELL_ROOM_VITALS_Y + ZELL_ROOM_VITALS_H)
 #define ZELL_ROOM_STATUS_STRIP 30
-#define ZELL_STATIONS 65
+#define ZELL_STATIONS 66
 /* The Command Center computer that zooms into a usage browser. */
 #define ZELL_MANA_CONSOLE 48
 #define ZELL_WORKSHOP_COMPUTER 49
@@ -52,6 +52,13 @@
  * click targets (zell_pool_table_hit). */
 #define ZELL_POOL_TABLE 64
 bool zell_pool_table_hit(int x,int y);
+/* The Game Room's potted plant against the first arch's pillar, right of the
+ * bookshelf: Plant Grower. Drawn with primitives, its pot's foot on PLANT_FOOT
+ * and centred on PLANT_X; its point is the open floor south-west of it. */
+#define ZELL_POTTED_PLANT 65
+#define ZELL_PLANT_X 420
+#define ZELL_PLANT_FOOT 404
+bool zell_plant_hit(int x,int y);
 #define ZELL_ARCADE_SETUP_X 1134
 #define ZELL_ARCADE_SETUP_Y 282
 #define ZELL_ARCADE_SETUP_W 92

@@ -414,7 +414,7 @@ static void service_pump(desktop_service *p,zell_scene *s){
         int slot=p->window_slot,generation=p->window_generation;
         service_stop(p);zell_terminal_restore(s);s->service_phase=4;s->service_scroll=0;
         window_release_owner(s,slot,generation);
-        if((s->station==45||s->station==46||s->station==ZELL_PUZZLLM_HATCH||s->station==ZELL_CHESS_STOOL||zell_arcade_game(s->station)||s->station==ZELL_BONSAI_COMPUTER||s->station==ZELL_ARCADE_SETUP||s->station==ZELL_POOL_TABLE)&&WIFEXITED(status)&&WEXITSTATUS(status)==0)s->mode=ZELL_MODE_WALK;
+        if((s->station==45||s->station==46||s->station==ZELL_PUZZLLM_HATCH||s->station==ZELL_CHESS_STOOL||zell_arcade_game(s->station)||s->station==ZELL_BONSAI_COMPUTER||s->station==ZELL_ARCADE_SETUP||s->station==ZELL_POOL_TABLE||s->station==ZELL_POTTED_PLANT)&&WIFEXITED(status)&&WEXITSTATUS(status)==0)s->mode=ZELL_MODE_WALK;
         /* The Arcade setup screen may have given a cabinet another game. */
         if(s->room==5)zell_arcade_config_load();
         if(sensitive){

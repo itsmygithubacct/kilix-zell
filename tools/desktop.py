@@ -456,7 +456,8 @@ def vitals_snapshot():
 
 # The Game Room's chess stool, by station. The arcade cabinets follow
 # arcade-cabinets.json, set at the Arcade setup wall screen.
-KILIX_GAMES={58:('chess-bash','Chess Bash')}
+# The chess stool, and the Game Room's potted plant.
+KILIX_GAMES={58:('chess-bash','Chess Bash'),65:('pleb-plant-grower','Plant Grower')}
 
 ARCADE_SETUP=63
 ARCADE_CABINETS={'left':60,'middle':59,'right':61}
