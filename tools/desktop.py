@@ -794,43 +794,79 @@ POOL_TABLE=64
 BILLIARDS_DEFAULT='~/gpu_terminal/games/kilix-billiards/bin/kilix-billiards'
 
 
-def billiards_binary():
-    """$ZELL_BILLIARDS, else kilix-billiards on PATH, else the default checkout."""
+def local_game_binary(env,name,default):
+    """$env if it names an executable, else name on PATH, else the default checkout."""
     def runnable(path):return bool(path) and os.path.isfile(path) and os.access(path,os.X_OK)
-    env=os.environ.get('ZELL_BILLIARDS')
-    if env and runnable(os.path.expanduser(env)):return os.path.expanduser(env)
-    found=shutil.which('kilix-billiards')
+    chosen=os.environ.get(env)
+    if chosen and runnable(os.path.expanduser(chosen)):return os.path.expanduser(chosen)
+    found=shutil.which(name)
     if runnable(found):return found
-    default=os.path.expanduser(BILLIARDS_DEFAULT)
+    default=os.path.expanduser(default)
     return default if runnable(default) else None
+
+
+def local_game_argv(binary,args,data_env,marker):
+    """binary and its args; a build inside its checkout (bin/ beside marker)
+    gets data_env set to the checkout root so it finds its data from anywhere."""
+    argv=[binary,*args]
+    root=Path(binary).resolve().parent.parent
+    if Path(binary).resolve().parent.name=='bin' and (root/marker).is_dir():
+        argv=['env',f'{data_env}={root}',*argv]
+    return argv
+
+
+def local_game(title,binary,argv,env,name,default):
+    """A local build in a new Kilix tab, or how to point Zell at one."""
+    print(f'Opening {title}…',flush=True)
+    if not binary:
+        print(f'{title} is not installed here. Build it, put {name} on PATH,\n'
+              f'or set {env} to the executable (for example\n'
+              f'{env}={default}).',flush=True)
+        raise SystemExit(1)
+    try:status=open_tab(argv,title=title)
+    except (OSError,subprocess.TimeoutExpired) as error:
+        print(f'Could not open {title}: {error}',flush=True)
+        status=1
+    if status:raise SystemExit(status)
+    return 0
+
+
+def billiards_binary():
+    return local_game_binary('ZELL_BILLIARDS','kilix-billiards',BILLIARDS_DEFAULT)
 
 
 def billiards_argv(binary):
     """Hot-seat 8-ball (--match, also its default mode) with the GPU renderer
-    when there is one. A build run from its repo reads content/ from the repo
-    root, so that root is passed as its data directory; an installed one uses
-    its compiled data directory."""
-    argv=[binary,'--match','--renderer=auto']
-    root=Path(binary).resolve().parent.parent
-    if Path(binary).resolve().parent.name=='bin' and (root/'content').is_dir():
-        argv=['env',f'KILIX_BILLIARDS_DATA_DIR={root}',*argv]
-    return argv
+    when there is one. A checkout build reads content/ from its root."""
+    return local_game_argv(binary,['--match','--renderer=auto'],'KILIX_BILLIARDS_DATA_DIR','content')
 
 
 def billiards():
-    print('Opening Kilix Billiards…',flush=True)
     binary=billiards_binary()
-    if not binary:
-        print('Kilix Billiards is not installed here. Build it, put kilix-billiards on PATH,\n'
-              'or set ZELL_BILLIARDS to the executable (for example\n'
-              f'ZELL_BILLIARDS={BILLIARDS_DEFAULT}).',flush=True)
-        raise SystemExit(1)
-    try:status=open_tab(billiards_argv(binary),title='Kilix Billiards')
-    except (OSError,subprocess.TimeoutExpired) as error:
-        print(f'Could not open Kilix Billiards: {error}',flush=True)
-        status=1
-    if status:raise SystemExit(status)
-    return 0
+    return local_game('Kilix Billiards',binary,binary and billiards_argv(binary),
+                      'ZELL_BILLIARDS','kilix-billiards',BILLIARDS_DEFAULT)
+
+
+# The Game Room's pinball machine: Kilix Pinball, also a local build.
+PINBALL_MACHINE=68
+PINBALL_DEFAULT='~/gpu_terminal/games/kilix-pinball/bin/kilix-pinball'
+
+
+def pinball_binary():
+    return local_game_binary('ZELL_PINBALL','kilix-pinball',PINBALL_DEFAULT)
+
+
+def pinball_argv(binary):
+    """Its title screen, with the GPU window when the session allows one
+    (--renderer=auto, its default). A checkout build reads assets/ from its
+    root (KILIX_PINBALL_DATA_DIR)."""
+    return local_game_argv(binary,['--renderer=auto'],'KILIX_PINBALL_DATA_DIR','assets')
+
+
+def pinball():
+    binary=pinball_binary()
+    return local_game('Kilix Pinball',binary,binary and pinball_argv(binary),
+                      'ZELL_PINBALL','kilix-pinball',PINBALL_DEFAULT)
 
 
 # The Meditation room's desk computer.
@@ -881,6 +917,7 @@ def desktop(station,action):
         if station==cabinet:return arcade_play(slot)
     if station==ARCADE_SETUP:return arcade_setup()
     if station==POOL_TABLE:return billiards()
+    if station==PINBALL_MACHINE:return pinball()
     if station==CARD_TABLE:return card_table()
     if station==46:return zell_agents.switch(ui)
     if station==47:return zell_agents.updates(ui)

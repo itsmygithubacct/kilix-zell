@@ -558,6 +558,20 @@ static void desktop_fish_tank(const zell_scene *s,sr_canvas *c,int cx,int cy,boo
   sr_fill_circle(c,cxf+dir*3.f,cyf-1,.9f,0x101010u,1);
  }
 }
+/* The pinball machine's backglass lamps and star run an attract chase
+ * while Kilix is at it: the four corner lamps in turn, the star breathing. */
+static void desktop_pinball_attract(const zell_scene *s,sr_canvas *c,int cx,int cy){
+ static const float lamps[4][2]={{1392,315},{1462,318},{1462,386},{1392,372}};
+ int lit=(int)((s->flame_tick/10)%4);
+ for(int k=0;k<4;k++){
+  float x=lamps[k][0]-(float)cx,y=lamps[k][1]-(float)cy,on=k==lit?1.f:k==(lit+3)%4?.45f:.12f;
+  sr_fill_circle(c,x,y,11,0xffd27au,.22f*on);
+  sr_fill_circle(c,x,y,5,0xfff4c8u,.75f*on);
+ }
+ float pulse=.5f+.5f*sinf((float)s->flame_tick*.12f);
+ sr_fill_circle(c,1428.f-(float)cx,350.f-(float)cy,26,0xffc45au,.10f+.16f*pulse);
+ sr_fill_circle(c,1428.f-(float)cx,350.f-(float)cy,9,0xfff6d8u,.25f+.35f*pulse);
+}
 static bool desktop_npc_shown(const zell_scene *s,const zell_byte *b);
 static void desktop_npc(const zell_scene *s,const zell_byte *b,sr_canvas *c,int cx,int cy);
 static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool front){
@@ -566,6 +580,7 @@ static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
  if(s->room==5&&(s->y<(float)ZELL_PLANT_FOOT)==front)desktop_plant(s,c,cx,cy,near==ZELL_POTTED_PLANT);
  if(s->room==5&&(s->y<(float)ZELL_CARD_TABLE_FOOT)==front)desktop_card_table(c,cx,cy,near==ZELL_CARD_TABLE);
  if(s->room==5&&(s->y<(float)ZELL_FISH_TANK_FOOT)==front)desktop_fish_tank(s,c,cx,cy,near==ZELL_FISH_TANK);
+ if(s->room==5&&!front&&near==ZELL_PINBALL_MACHINE&&s->seat_ticks<=0)desktop_pinball_attract(s,c,cx,cy);
  /* The Game Room's cabinets play their games' attract screens. */
  if(!front&&s->room==5){
   static const int cabinets[ZELL_ARCADES]={ZELL_LANDER_ARCADE,ZELL_PUZZLLM_ARCADE,ZELL_TANKS_ARCADE};
@@ -587,10 +602,13 @@ static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
   }
   /* The stool and cabinet are painted in the room. Mark them only when near:
    * the glow on the floor under him, the labels over the furniture. */
-  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_POOL_TABLE||i==ZELL_POTTED_PLANT||i==ZELL_CARD_TABLE||i==ZELL_FISH_TANK){
+  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_POOL_TABLE||i==ZELL_POTTED_PLANT||i==ZELL_CARD_TABLE||i==ZELL_FISH_TANK||i==ZELL_PINBALL_MACHINE){
    if(!zell_desktop_station_visible(s,i)||i!=near||s->seat_ticks>0)continue;
    int x=(int)(zell_stations[i].x*ZELL_WORLD_W)-cx,y=(int)(zell_stations[i].y*ZELL_WORLD_H)-cy;
    if(!front)sr_fill_ellipse(c,(float)x,(float)y,40,6,0x80e5c4u,.65f);
+   else if(i==ZELL_PINBALL_MACHINE){
+    desktop_label(c,1430-cx,236-cy,"Kilix Pinball",0xb9f8dbu);desktop_label(c,1430-cx,260-cy,"Enter: play",0xa8f3d5u);
+   }
    else if(i==ZELL_FISH_TANK){
     desktop_label(c,ZELL_FISH_TANK_X-cx,ZELL_FISH_TANK_FOOT-cy-158,"Kilix Fishtank",0xb9f8dbu);desktop_label(c,ZELL_FISH_TANK_X-cx,ZELL_FISH_TANK_FOOT-cy-133,"Enter: look",0xa8f3d5u);
    }

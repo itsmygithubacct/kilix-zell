@@ -4,6 +4,9 @@
 
 These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 
+- The Game Room's pinball machine opens Kilix Pinball from a local build
+  (`$ZELL_PINBALL`, `PATH` or the default checkout), its backglass lights
+  chasing while Kilix stands at it.
 - The Game Room has a fish tank with six live fish; it opens Kilix Fishtank.
 - Kilix Solitaire plays in a window inside Zell from the card table, with
   the mouse. Zell's floating terminal now sends cursor keys in application

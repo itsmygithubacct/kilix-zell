@@ -10,7 +10,7 @@
 #define ZELL_ROOM_VITALS_H 38
 #define ZELL_ROOM_HUD_BOTTOM (ZELL_ROOM_VITALS_Y + ZELL_ROOM_VITALS_H)
 #define ZELL_ROOM_STATUS_STRIP 30
-#define ZELL_STATIONS 68
+#define ZELL_STATIONS 69
 /* The Command Center computer that zooms into a usage browser. */
 #define ZELL_MANA_CONSOLE 48
 #define ZELL_WORKSHOP_COMPUTER 49
@@ -77,6 +77,12 @@ bool zell_card_table_hit(int x,int y);
 #define ZELL_FISH_TANK_W 160
 #define ZELL_FISH_TANK_H 128
 bool zell_fish_tank_hit(int x,int y);
+/* The Game Room's painted pinball machine beside the pool table: Kilix
+ * Pinball. Its point is the floor in front of its right front leg; its
+ * backglass and cabinet are its click targets, below and right of the pool
+ * table's. */
+#define ZELL_PINBALL_MACHINE 68
+bool zell_pinball_hit(int x,int y);
 #define ZELL_ARCADE_SETUP_X 296
 #define ZELL_ARCADE_SETUP_Y 104
 #define ZELL_ARCADE_SETUP_W 60

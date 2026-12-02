@@ -296,6 +296,52 @@ class OpenTabEnvironment(unittest.TestCase):
         command=run.call_args.args[0]
         self.assertEqual(command[command.index('--')+1],sys.executable)
 
+class Pinball(unittest.TestCase):
+    """The Game Room's pinball machine runs a local Kilix Pinball build."""
+    def setUp(self):
+        temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
+        self.root=Path(temporary.name)
+        printing=patch('builtins.print');self.printed=printing.start();self.addCleanup(printing.stop)
+        env=patch.dict(os.environ,{'HOME':str(self.root/'home'),'PATH':str(self.root/'path')});env.start();self.addCleanup(env.stop)
+        os.environ.pop('ZELL_PINBALL',None)
+        (self.root/'path').mkdir()
+    def executable(self,path):
+        path.parent.mkdir(parents=True,exist_ok=True);path.write_text('#!/bin/sh\n');path.chmod(0o755);return path
+    def test_resolver_order(self):
+        self.assertIsNone(d.pinball_binary())
+        default=self.executable(self.root/'home/gpu_terminal/games/kilix-pinball/bin/kilix-pinball')
+        self.assertEqual(d.pinball_binary(),str(default))
+        on_path=self.executable(self.root/'path/kilix-pinball')
+        self.assertEqual(d.pinball_binary(),str(on_path))
+        chosen=self.executable(self.root/'elsewhere/pinball')
+        os.environ['ZELL_PINBALL']=str(chosen)
+        self.assertEqual(d.pinball_binary(),str(chosen))
+        plain=self.root/'plain';plain.write_text('');os.environ['ZELL_PINBALL']=str(plain)
+        self.assertEqual(d.pinball_binary(),str(on_path))
+        on_path.unlink();self.assertEqual(d.pinball_binary(),str(default))
+    def test_argv(self):
+        repo=self.root/'kilix-pinball';(repo/'assets').mkdir(parents=True)
+        built=self.executable(repo/'bin/kilix-pinball')
+        self.assertEqual(d.pinball_argv(str(built)),
+                         ['env',f'KILIX_PINBALL_DATA_DIR={repo.resolve()}',str(built),'--renderer=auto'])
+        installed=self.executable(self.root/'usr/bin/kilix-pinball')
+        self.assertEqual(d.pinball_argv(str(installed)),[str(installed),'--renderer=auto'])
+    def test_station_opens_a_tab_or_explains(self):
+        built=self.executable(self.root/'path/kilix-pinball')
+        with patch.object(d,'open_tab',return_value=0) as tab:
+            self.assertEqual(d.desktop(d.PINBALL_MACHINE,0),0)
+        tab.assert_called_once_with([str(built),'--renderer=auto'],title='Kilix Pinball')
+        built.unlink()
+        with patch.object(d,'open_tab') as tab,self.assertRaises(SystemExit) as stop:
+            d.desktop(d.PINBALL_MACHINE,0)
+        self.assertEqual(stop.exception.code,1);tab.assert_not_called()
+        said=' '.join(str(c.args[0]) for c in self.printed.call_args_list if c.args)
+        self.assertIn('ZELL_PINBALL',said);self.assertIn('kilix-pinball',said)
+        with patch.object(d,'open_tab',return_value=1),self.assertRaises(SystemExit) as stop:
+            self.executable(self.root/'path/kilix-pinball');d.pinball()
+        self.assertEqual(stop.exception.code,1)
+
+
 class FishTank(unittest.TestCase):
     def test_tank_opens_kilix_fishtank_in_a_tab(self):
         """Kilix Fishtank draws with Kitty graphics, which the floating terminal

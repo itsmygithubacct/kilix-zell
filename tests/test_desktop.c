@@ -1497,6 +1497,77 @@ static void test_portraits(void){
     assert(zell_desktop_answer_scroll_limit(960,558,answer)>zell_answer_scroll_limit(960,558,answer));
     assert(zell_desktop_answer_scroll_limit(320,198,answer)==zell_answer_scroll_limit(320,198,answer));
 }
+/* The pinball machine opens Kilix Pinball, as the pool table opens billiards. */
+static void test_pinball_machine(void){
+    zell_scene s;
+    zell_controls enter={.confirm=true};
+    float px=zell_stations[ZELL_PINBALL_MACHINE].x*ZELL_WORLD_W,py=zell_stations[ZELL_PINBALL_MACHINE].y*ZELL_WORLD_H;
+    place_room(&s,5,px,py);
+    for(int room=0;room<=ZELL_DOWNSTAIRS_ROOMS;room++){
+        s.room=room;assert(zell_desktop_station_visible(&s,ZELL_PINBALL_MACHINE)==(room==5));
+    }
+    s.room=5;
+    assert(!strcmp(zell_stations[ZELL_PINBALL_MACHINE].name,"Pinball machine")&&zell_stations[ZELL_PINBALL_MACHINE].art<0);
+    assert(zell_desktop_actions(ZELL_PINBALL_MACHINE)==1&&!strcmp(zell_desktop_action(ZELL_PINBALL_MACHINE,0),"Play Kilix Pinball"));
+    assert(zell_station_portrait(ZELL_PINBALL_MACHINE)==ZELL_PORTRAIT_NONE);
+    assert(!zell_desktop_blocked(&s,px,py)&&zell_desktop_near(&s)==ZELL_PINBALL_MACHINE);
+    /* Its point is clear of the other stations' and of d3's places. */
+    for(int st=0;st<ZELL_STATIONS;st++){
+        if(st==ZELL_PINBALL_MACHINE||!zell_desktop_station_visible(&s,st))continue;
+        float sx=zell_stations[st].x*ZELL_WORLD_W,sy=zell_stations[st].y*ZELL_WORLD_H;
+        assert(!zell_pinball_hit((int)sx,(int)sy));
+        assert((sx-px)*(sx-px)+(sy-py)*(sy-py)>60.f*60.f);
+    }
+    for(int i=0;i<ZELL_D3_PLACES;i++){
+        float dx=zell_d3_places[i].x-px,dy=zell_d3_places[i].y-py;
+        assert(dx*dx+dy*dy>=ZELL_BYTE_BODY*ZELL_BYTE_BODY*2.f&&!zell_pinball_hit((int)zell_d3_places[i].x,(int)zell_d3_places[i].y));
+    }
+    /* Its clicks never take the pool table's, the card table's or the fish tank's. */
+    for(int y=250;y<700;y+=3)for(int x=1000;x<1536;x+=3)
+        if(zell_pinball_hit(x,y))assert(!zell_pool_table_hit(x,y)&&!zell_card_table_hit(x,y)&&!zell_fish_tank_hit(x,y));
+    static const struct { float x,y; int want; } clicks[]={
+        {1430.f,340.f,ZELL_PINBALL_MACHINE},{1380.f,500.f,ZELL_PINBALL_MACHINE},{1280.f,450.f,ZELL_PINBALL_MACHINE},
+        {1300.f,400.f,ZELL_POOL_TABLE},{1200.f,370.f,ZELL_POOL_TABLE},{1420.f,620.f,-1}};
+    for(size_t i=0;i<sizeof clicks/sizeof *clicks;i++){
+        place_room(&s,5,768.f,700.f);zell_room_view_identity(&s);s.mouse_valid=true;
+        click_world(&s,clicks[i].x,clicks[i].y);
+        bool hit=zell_desktop_click(&s);
+        if(clicks[i].want<0)assert(!hit||s.station!=ZELL_PINBALL_MACHINE);
+        else assert(hit&&s.station==clicks[i].want&&s.desktop_launch);
+    }
+    /* Walk there from the stairs: up the open middle, then right along the
+     * floor between the card table's top and the pinball's legs. */
+    place_room(&s,5,768.f,(float)ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y);
+    {
+        zell_controls right={.move_x=1},up={.move_y=-1};
+        for(int i=0;i<400&&s.y>py;i++)zell_scene_tick(&s,&up);
+        for(int i=0;i<800&&s.x<px;i++)zell_scene_tick(&s,&right);
+        assert(fabsf(s.x-px)<12.f&&fabsf(s.y-py)<12.f);
+    }
+    assert(zell_desktop_near(&s)==ZELL_PINBALL_MACHINE);
+    zell_scene_tick(&s,&enter);
+    assert(s.station==ZELL_PINBALL_MACHINE&&s.desktop_launch&&s.mode==ZELL_MODE_DESK);
+#ifndef ZELL_RENDER_NEURONTE
+    /* The backglass runs its attract lights only while he is at it. */
+    {
+        sr_canvas a,b,away;assert(sr_canvas_init(&a,s.width,s.height)&&sr_canvas_init(&b,s.width,s.height)&&sr_canvas_init(&away,s.width,s.height));
+        place_room(&s,5,px,py);zell_room_view_identity(&s);
+        s.flame_tick=0;zell_draw(&s,&a);s.flame_tick=25;zell_draw(&s,&b);
+        float lx,ly;zell_world_to_screen(&s,1392.f,315.f,&lx,&ly);
+        assert(a.px[(int)ly*a.w+(int)lx]!=b.px[(int)ly*a.w+(int)lx]);
+        place_room(&s,5,768.f,700.f);zell_room_view_identity(&s);s.flame_tick=0;zell_draw(&s,&away);
+        zell_world_to_screen(&s,1392.f,315.f,&lx,&ly);
+        uint32_t still=away.px[(int)ly*away.w+(int)lx];
+        s.flame_tick=25;zell_draw(&s,&away);
+        assert(away.px[(int)ly*away.w+(int)lx]==still);
+        sr_canvas_free(&a);sr_canvas_free(&b);sr_canvas_free(&away);
+    }
+#endif
+    place_room(&s,0,768.f,600.f);
+    s.mode=ZELL_MODE_LAUNCHER;s.menu_index=0;s.menu_hold=0;
+    snprintf(s.launcher_query,sizeof s.launcher_query,"Pinball");
+    assert(zell_desktop_launcher_station(&s,0)==ZELL_PINBALL_MACHINE);
+}
 /* The fish tank: an object station whose fish swim inside its water. */
 static void test_fish_tank(void){
     zell_scene s;
@@ -5044,6 +5115,7 @@ int main(void) {
     test_card_table();
     test_game_window_input();
     test_fish_tank();
+    test_pinball_machine();
     test_meditation_bonsai_computer();
     test_game_room();
     test_fleet_board();

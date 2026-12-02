@@ -48,14 +48,26 @@ small to read them, only the picture shows. The pictures come from
 gets a generic starry screen with its title. A new choice on the setup screen
 shows on the monitor when you leave it.
 
-The **pool table** plays Kilix Billiards, hot-seat 8-ball for two. Stand on the
-floor below its front rail and press Enter, or click the table. It is not in
-the `kilix games` catalog, so Zell runs a local build: `$ZELL_BILLIARDS` if it
+The **pool table** plays [Kilix Billiards](https://github.com/itsmygithubacct/kilix-billiards),
+hot-seat 8-ball for two. Stand on the floor below its front rail and press
+Enter, or click the table. It is not in the `kilix games` catalog, so Zell
+runs a local build: `$ZELL_BILLIARDS` if it
 names an executable, else `kilix-billiards` on `PATH`, else
 `~/gpu_terminal/games/kilix-billiards/bin/kilix-billiards`. It opens in a new
 tab as `kilix-billiards --match --renderer=auto`; a build inside its checkout
 gets `KILIX_BILLIARDS_DATA_DIR` set to the checkout so it finds `content/`.
 With none of these, the station window says how to set `ZELL_BILLIARDS`.
+
+The **pinball machine** beside it plays [Kilix Pinball](https://github.com/itsmygithubacct/kilix-pinball)
+the same way. Stand in front of its legs and press Enter (its backglass
+lights chase while you are there), or click the machine. Zell runs
+`$ZELL_PINBALL`, else `kilix-pinball` on `PATH`, else
+`~/gpu_terminal/games/kilix-pinball/bin/kilix-pinball`, as
+`kilix-pinball --renderer=auto` (its title screen) in a new tab titled Kilix
+Pinball; it draws with Kitty graphics or its own GPU window. A build inside
+its checkout gets `KILIX_PINBALL_DATA_DIR` set to the checkout. With none of
+these, the station window says how to set `ZELL_PINBALL`. Both games are
+public GitHub repositories.
 
 The **potted plant** against the pillar right of the bookshelf opens Plant
 Grower (`kilix games play pleb-plant-grower`) in a new tab. Stand on the floor
