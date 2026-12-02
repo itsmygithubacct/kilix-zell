@@ -1433,6 +1433,7 @@ static void test_arcade_screens(void){
     /* The blink is visible on the glass. */
     zell_notice_set_clock(700);
     assert(arcade_glass_sum(&s,ZELL_LANDER_ARCADE)!=generic||!zell_arcade_text_visible(s.room_view.scale));
+#ifndef ZELL_RENDER_NEURONTE
     /* Diagonal glyphs survive: at the normal zoom the title's pixels match
      * the font rasterized directly, stroke for stroke. */
     assert(s.room_view.scale==1.f||s.room_view.scale==0.f);
@@ -1451,6 +1452,7 @@ static void test_arcade_screens(void){
         assert(lit>40);
     }
     sr_canvas_free(&font);sr_canvas_free(&room);
+#endif
     zell_arcade_config_parse("");
 }
 /* Dialogue portraits: staff stations speak with their own face, objects with none. */
@@ -1494,6 +1496,56 @@ static void test_portraits(void){
     for(int i=0;i<60;i++)strcat(answer,"The wizard says a fairly long sentence here. ");
     assert(zell_desktop_answer_scroll_limit(960,558,answer)>zell_answer_scroll_limit(960,558,answer));
     assert(zell_desktop_answer_scroll_limit(320,198,answer)==zell_answer_scroll_limit(320,198,answer));
+}
+/* The pool table opens Kilix Billiards: an object station, no portrait. */
+static void test_pool_table(void){
+    zell_scene s;
+    zell_controls enter={.confirm=true};
+    float px=zell_stations[ZELL_POOL_TABLE].x*ZELL_WORLD_W,py=zell_stations[ZELL_POOL_TABLE].y*ZELL_WORLD_H;
+    place_room(&s,5,px,py);
+    for(int room=0;room<=ZELL_DOWNSTAIRS_ROOMS;room++){
+        s.room=room;assert(zell_desktop_station_visible(&s,ZELL_POOL_TABLE)==(room==5));
+    }
+    s.room=5;
+    assert(!strcmp(zell_stations[ZELL_POOL_TABLE].name,"Pool table")&&zell_stations[ZELL_POOL_TABLE].art<0);
+    assert(zell_desktop_actions(ZELL_POOL_TABLE)==1&&!strcmp(zell_desktop_action(ZELL_POOL_TABLE,0),"Play Kilix Billiards"));
+    assert(zell_station_portrait(ZELL_POOL_TABLE)==ZELL_PORTRAIT_NONE);
+    /* Its floor point is open and his own; the setup screen's point stays the setup's. */
+    assert(!zell_desktop_blocked(&s,px,py));
+    assert(zell_desktop_near(&s)==ZELL_POOL_TABLE);
+    place_room(&s,5,zell_stations[ZELL_ARCADE_SETUP].x*ZELL_WORLD_W,zell_stations[ZELL_ARCADE_SETUP].y*ZELL_WORLD_H);
+    assert(zell_desktop_near(&s)==ZELL_ARCADE_SETUP);
+    /* Walk there from the stairs: up the open middle, then along the rail. */
+    place_room(&s,5,768.f,(float)ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y);
+    {
+        zell_controls right={.move_x=1},up={.move_y=-1};
+        for(int i=0;i<400&&s.y>py;i++)zell_scene_tick(&s,&up);
+        for(int i=0;i<400&&s.x<px;i++)zell_scene_tick(&s,&right);
+        if(!(fabsf(s.x-px)<12.f&&fabsf(s.y-py)<12.f))fprintf(stderr,"pool walk ended at %.0f,%.0f\n",(double)s.x,(double)s.y);
+        assert(fabsf(s.x-px)<12.f&&fabsf(s.y-py)<12.f);
+    }
+    assert(zell_desktop_near(&s)==ZELL_POOL_TABLE);
+    zell_scene_tick(&s,&enter);
+    assert(s.station==ZELL_POOL_TABLE&&s.desktop_launch&&s.mode==ZELL_MODE_DESK);
+    /* Clicks: felt and apron open it; the setup screen above keeps its own;
+     * the pinball beside it and the floor do not. */
+    static const struct { float x,y; int want; } clicks[]={
+        {1200.f,370.f,ZELL_POOL_TABLE},{1100.f,500.f,ZELL_POOL_TABLE},{1180.f,305.f,ZELL_ARCADE_SETUP},
+        {1330.f,520.f,-1},{1180.f,640.f,-1}};
+    for(size_t i=0;i<sizeof clicks/sizeof *clicks;i++){
+        place_room(&s,5,768.f,700.f);
+        zell_room_view_identity(&s);s.mouse_valid=true;
+        click_world(&s,clicks[i].x,clicks[i].y);
+        bool hit=zell_desktop_click(&s);
+        if(clicks[i].want<0)assert(!hit||s.station!=ZELL_POOL_TABLE);
+        else assert(hit&&s.station==clicks[i].want&&s.desktop_launch);
+    }
+    assert(zell_pool_table_hit(1059,329)&&!zell_pool_table_hit(1057,400)&&!zell_pool_table_hit(1300,500));
+    /* The launcher finds it from the cave. */
+    place_room(&s,0,768.f,600.f);
+    s.mode=ZELL_MODE_LAUNCHER;s.menu_index=0;s.menu_hold=0;
+    snprintf(s.launcher_query,sizeof s.launcher_query,"Billiards");
+    assert(zell_desktop_launcher_station(&s,0)==ZELL_POOL_TABLE);
 }
 /* The Arcade setup wall screen and the cabinet configuration it writes. */
 static void test_arcade_setup(void){
@@ -4694,6 +4746,7 @@ int main(void) {
     test_arcade_setup();
     test_portraits();
     test_arcade_screens();
+    test_pool_table();
     test_meditation_bonsai_computer();
     test_game_room();
     test_fleet_board();

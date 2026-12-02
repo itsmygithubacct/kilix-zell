@@ -10,7 +10,7 @@
 #define ZELL_ROOM_VITALS_H 38
 #define ZELL_ROOM_HUD_BOTTOM (ZELL_ROOM_VITALS_Y + ZELL_ROOM_VITALS_H)
 #define ZELL_ROOM_STATUS_STRIP 30
-#define ZELL_STATIONS 64
+#define ZELL_STATIONS 65
 /* The Command Center computer that zooms into a usage browser. */
 #define ZELL_MANA_CONSOLE 48
 #define ZELL_WORKSHOP_COMPUTER 49
@@ -47,6 +47,11 @@
  * pool lamp. Its station point is the open floor at the pool table's west
  * end; the screen rect is its click target. */
 #define ZELL_ARCADE_SETUP 63
+/* The Game Room's pool table, painted in the room: Kilix Billiards. Its point
+ * is the open floor south of the front rail; the table top and apron are its
+ * click targets (zell_pool_table_hit). */
+#define ZELL_POOL_TABLE 64
+bool zell_pool_table_hit(int x,int y);
 #define ZELL_ARCADE_SETUP_X 1134
 #define ZELL_ARCADE_SETUP_Y 282
 #define ZELL_ARCADE_SETUP_W 92

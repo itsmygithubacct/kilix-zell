@@ -4,6 +4,8 @@
 
 These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 
+- The Game Room's pool table is a station that opens Kilix Billiards in a new
+  tab, from `$ZELL_BILLIARDS`, `PATH` or the default checkout.
 - The Game Room's arcade monitors show the assigned game's attract screen on
   a small CRT, with its title and a blinking PRESS START / INSERT COIN. Games
   without art get a generic starry screen.

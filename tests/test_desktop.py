@@ -296,6 +296,50 @@ class OpenTabEnvironment(unittest.TestCase):
         command=run.call_args.args[0]
         self.assertEqual(command[command.index('--')+1],sys.executable)
 
+class Billiards(unittest.TestCase):
+    """The Game Room's pool table runs a local Kilix Billiards build."""
+    def setUp(self):
+        temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
+        self.root=Path(temporary.name)
+        printing=patch('builtins.print');self.printed=printing.start();self.addCleanup(printing.stop)
+        self.env=patch.dict(os.environ,{'HOME':str(self.root/'home'),'PATH':str(self.root/'path')});self.env.start();self.addCleanup(self.env.stop)
+        os.environ.pop('ZELL_BILLIARDS',None)
+        (self.root/'path').mkdir()
+    def executable(self,path):
+        path.parent.mkdir(parents=True,exist_ok=True);path.write_text('#!/bin/sh\n');path.chmod(0o755);return path
+    def test_resolver_order(self):
+        self.assertIsNone(d.billiards_binary())
+        default=self.executable(self.root/'home/gpu_terminal/games/kilix-billiards/bin/kilix-billiards')
+        self.assertEqual(d.billiards_binary(),str(default))
+        on_path=self.executable(self.root/'path/kilix-billiards')
+        self.assertEqual(d.billiards_binary(),str(on_path))
+        chosen=self.executable(self.root/'elsewhere/billiards')
+        os.environ['ZELL_BILLIARDS']=str(chosen)
+        self.assertEqual(d.billiards_binary(),str(chosen))
+        # A setting that is not an executable falls through to the next.
+        plain=self.root/'plain';plain.write_text('');os.environ['ZELL_BILLIARDS']=str(plain)
+        self.assertEqual(d.billiards_binary(),str(on_path))
+        os.environ['ZELL_BILLIARDS']=str(self.root/'missing')
+        on_path.unlink();self.assertEqual(d.billiards_binary(),str(default))
+    def test_argv(self):
+        repo=self.root/'kilix-billiards';(repo/'content').mkdir(parents=True)
+        built=self.executable(repo/'bin/kilix-billiards')
+        self.assertEqual(d.billiards_argv(str(built)),
+                         ['env',f'KILIX_BILLIARDS_DATA_DIR={repo.resolve()}',str(built),'--match','--renderer=auto'])
+        installed=self.executable(self.root/'usr/bin/kilix-billiards')
+        self.assertEqual(d.billiards_argv(str(installed)),[str(installed),'--match','--renderer=auto'])
+    def test_station_opens_a_tab_or_explains(self):
+        built=self.executable(self.root/'path/kilix-billiards')
+        with patch.object(d,'open_tab',return_value=0) as tab:
+            self.assertEqual(d.desktop(d.POOL_TABLE,0),0)
+        tab.assert_called_once_with([str(built),'--match','--renderer=auto'],title='Kilix Billiards')
+        built.unlink()
+        with patch.object(d,'open_tab') as tab,self.assertRaises(SystemExit) as stop:
+            d.desktop(d.POOL_TABLE,0)
+        self.assertEqual(stop.exception.code,1);tab.assert_not_called()
+        said=' '.join(str(c.args[0]) for c in self.printed.call_args_list if c.args)
+        self.assertIn('ZELL_BILLIARDS',said)
+
 class ArcadeSetup(unittest.TestCase):
     """The Game Room's wall screen chooses each cabinet's game."""
     LIST=('settings_file=/x/games.ini\nterminal-lander=on\tTerminal Lander\nbashed-earth=on\tBashed Earth\n'

@@ -432,10 +432,15 @@ static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
   }
   /* The stool and cabinet are painted in the room. Mark them only when near:
    * the glow on the floor under him, the labels over the furniture. */
-  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER){
+  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_POOL_TABLE){
    if(!zell_desktop_station_visible(s,i)||i!=near||s->seat_ticks>0)continue;
    int x=(int)(zell_stations[i].x*ZELL_WORLD_W)-cx,y=(int)(zell_stations[i].y*ZELL_WORLD_H)-cy;
    if(!front)sr_fill_ellipse(c,(float)x,(float)y,40,6,0x80e5c4u,.65f);
+   else if(i==ZELL_POOL_TABLE){
+    /* Over the table's apron: below his feet is the pinball's front, which
+     * stands over him. */
+    desktop_label(c,x-40,y-150,"Kilix Billiards",0xb9f8dbu);desktop_label(c,x-40,y-125,"Enter: play",0xa8f3d5u);
+   }
    else {
     desktop_label(c,x,y+15,i==ZELL_CHESS_STOOL?"Chess Bash":i==ZELL_BONSAI_COMPUTER?"Bonsai Image":zell_arcade_game(i),0xb9f8dbu);
     desktop_label(c,x,y+40,i==ZELL_CHESS_STOOL?"Enter: hop up and play":i==ZELL_BONSAI_COMPUTER?"Enter: generate images":"Enter: play",0xa8f3d5u);

@@ -48,6 +48,15 @@ small to read them, only the picture shows. The pictures come from
 gets a generic starry screen with its title. A new choice on the setup screen
 shows on the monitor when you leave it.
 
+The **pool table** plays Kilix Billiards, hot-seat 8-ball for two. Stand on the
+floor below its front rail and press Enter, or click the table. It is not in
+the `kilix games` catalog, so Zell runs a local build: `$ZELL_BILLIARDS` if it
+names an executable, else `kilix-billiards` on `PATH`, else
+`~/gpu_terminal/games/kilix-billiards/bin/kilix-billiards`. It opens in a new
+tab as `kilix-billiards --match --renderer=auto`; a build inside its checkout
+gets `KILIX_BILLIARDS_DATA_DIR` set to the checkout so it finds `content/`.
+With none of these, the station window says how to set `ZELL_BILLIARDS`.
+
 ## Start
 
 ```sh

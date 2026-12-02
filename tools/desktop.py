@@ -726,6 +726,51 @@ def kilix_game(game,label):
     return 0
 
 
+# The Game Room's pool table. Kilix Billiards is not in the `kilix games`
+# catalog, so it runs from a local build.
+POOL_TABLE=64
+BILLIARDS_DEFAULT='~/gpu_terminal/games/kilix-billiards/bin/kilix-billiards'
+
+
+def billiards_binary():
+    """$ZELL_BILLIARDS, else kilix-billiards on PATH, else the default checkout."""
+    def runnable(path):return bool(path) and os.path.isfile(path) and os.access(path,os.X_OK)
+    env=os.environ.get('ZELL_BILLIARDS')
+    if env and runnable(os.path.expanduser(env)):return os.path.expanduser(env)
+    found=shutil.which('kilix-billiards')
+    if runnable(found):return found
+    default=os.path.expanduser(BILLIARDS_DEFAULT)
+    return default if runnable(default) else None
+
+
+def billiards_argv(binary):
+    """Hot-seat 8-ball (--match, also its default mode) with the GPU renderer
+    when there is one. A build run from its repo reads content/ from the repo
+    root, so that root is passed as its data directory; an installed one uses
+    its compiled data directory."""
+    argv=[binary,'--match','--renderer=auto']
+    root=Path(binary).resolve().parent.parent
+    if Path(binary).resolve().parent.name=='bin' and (root/'content').is_dir():
+        argv=['env',f'KILIX_BILLIARDS_DATA_DIR={root}',*argv]
+    return argv
+
+
+def billiards():
+    print('Opening Kilix Billiards…',flush=True)
+    binary=billiards_binary()
+    if not binary:
+        print('Kilix Billiards is not installed here. Build it, put kilix-billiards on PATH,\n'
+              'or set ZELL_BILLIARDS to the executable (for example\n'
+              f'ZELL_BILLIARDS={BILLIARDS_DEFAULT}).',flush=True)
+        raise SystemExit(1)
+    try:status=open_tab(billiards_argv(binary),title='Kilix Billiards')
+    except (OSError,subprocess.TimeoutExpired) as error:
+        print(f'Could not open Kilix Billiards: {error}',flush=True)
+        status=1
+    if status:raise SystemExit(status)
+    return 0
+
+
 # The Meditation room's desk computer.
 BONSAI_COMPUTER=62
 
@@ -773,6 +818,7 @@ def desktop(station,action):
     for slot,cabinet in ARCADE_CABINETS.items():
         if station==cabinet:return arcade_play(slot)
     if station==ARCADE_SETUP:return arcade_setup()
+    if station==POOL_TABLE:return billiards()
     if station==46:return zell_agents.switch(ui)
     if station==47:return zell_agents.updates(ui)
     if station in zell_os.STATIONS:return zell_os.hub(ui,zell_os.STATIONS[station],action)

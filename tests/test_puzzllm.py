@@ -92,7 +92,9 @@ class PuzzLLMHatch(unittest.TestCase):
 
     def test_game_room_cabinet_opens_puzzllm(self):
         launcher = self.base/'bin/puzzllm'
-        with patch.object(puzzle,'launcher',return_value=launcher),patch.object(desktop,'open_tab',return_value=0) as tab:
+        # The default cabinets, not whatever this machine's Arcade setup chose.
+        with patch.object(desktop,'BASE',self.base/'zell'),patch.object(puzzle,'launcher',return_value=launcher),\
+             patch.object(desktop,'open_tab',return_value=0) as tab:
             self.assertEqual(desktop.desktop(59,0),0)
             tab.assert_called_once_with([str(launcher)],title='PuzzLLM')
 
