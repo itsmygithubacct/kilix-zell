@@ -1358,6 +1358,101 @@ static void test_game_room_games(void){
     for(int i=0;i<30;i++)zell_scene_tick(&s,&up);
     assert(s.y<=392.f);
 }
+/* The cabinets' monitors show their games' attract screens. */
+static uint64_t arcade_glass_sum(zell_scene *s,int station){
+    sr_canvas canvas;assert(sr_canvas_init(&canvas,s->width,s->height));
+    zell_draw(s,&canvas);
+    zell_rect g=zell_arcade_screen(station);float x0,y0,x1,y1;
+    zell_world_to_screen(s,(float)g.x,(float)g.y,&x0,&y0);zell_world_to_screen(s,(float)(g.x+g.w),(float)(g.y+g.h),&x1,&y1);
+    uint64_t sum=0;
+    for(int y=(int)y0+2;y<(int)y1-2;y++)for(int x=(int)x0+2;x<(int)x1-2;x++)sum=sum*31u+canvas.px[y*canvas.w+x];
+    sr_canvas_free(&canvas);
+    return sum;
+}
+static void test_arcade_screens(void){
+    static const char *const games[]={"minesweeper","solitaire","doom","dosbox","bashed-earth","kilix-jpak",
+        "kilix-rancher","kilix-pong","pleb-tower","kilix-lights","super-kilix","joustix","chess-bash",
+        "kilix-fishtank","terminal-lander","kitty-brokeout","kilix-land","pleb-plant-grower","tictactoe-tui","puzzllm"};
+    assert(sizeof games/sizeof *games==ZELL_ARCADE_ARTS);
+    for(size_t i=0;i<sizeof games/sizeof *games;i++){
+        int art=zell_arcade_art(games[i]);
+        assert(art>=ZELL_ART_ARCADE&&art<ZELL_ART_ARCADE+ZELL_ARCADE_ARTS);
+        assert(!strcmp(zell_arcade_art_id(art-ZELL_ART_ARCADE),games[i]));
+        const zell_art *a=zell_art_get(art);
+        assert(a&&a->width==112&&a->height==84);
+    }
+    assert(zell_arcade_art("brand-new-game")==-1&&zell_arcade_art(NULL)==-1&&!zell_arcade_art_id(ZELL_ARCADE_ARTS));
+    assert(ZELL_ART_COUNT==ZELL_ART_ARCADE+ZELL_ARCADE_ARTS&&ZELL_ART_ARCADE==ZELL_ART_PORTRAIT+ZELL_PORTRAITS);
+    /* Each glass sits inside its cabinet's body, at the top, and they never touch. */
+    const int cabinets[3]={ZELL_LANDER_ARCADE,ZELL_PUZZLLM_ARCADE,ZELL_TANKS_ARCADE};
+    for(int i=0;i<3;i++){
+        zell_rect g=zell_arcade_screen(cabinets[i]),b=zell_arcade_body(cabinets[i]);
+        assert(g.w>=70&&g.h>=55&&g.w>g.h);
+        assert(g.x>b.x&&g.y>b.y&&g.x+g.w<b.x+b.w&&g.y+g.h<b.y+b.h/2);
+        if(i)assert(zell_arcade_screen(cabinets[i-1]).x+zell_arcade_screen(cabinets[i-1]).w<g.x);
+    }
+    assert(zell_arcade_screen(ZELL_CHESS_STOOL).w==0&&zell_arcade_screen(ZELL_ARCADE_SETUP).w==0);
+    /* Blink: lit for 600 ms of each second; the message alternates every 4 s. */
+    assert(zell_arcade_blink(0)==1&&zell_arcade_blink(599)==1&&zell_arcade_blink(600)==0&&zell_arcade_blink(999)==0);
+    assert(zell_arcade_blink(1000)==1&&zell_arcade_blink(4000)==2&&zell_arcade_blink(4650)==0&&zell_arcade_blink(8100)==1);
+    assert(zell_arcade_blink(-5)==1);
+    /* Titles in capitals, cut at a word when that keeps half of the space. */
+    char title[32];
+    assert(zell_arcade_title_fit("Doom",120,title,sizeof title)==32&&!strcmp(title,"DOOM"));
+    assert(zell_arcade_title_fit("Terminal Lander",120,title,sizeof title)==120&&!strcmp(title,"TERMINAL LANDER"));
+    assert(zell_arcade_title_fit("Terminal Lander",77,title,sizeof title)==48&&!strcmp(title,"LANDER"));
+    assert(zell_arcade_title_fit("Kilix Pong",77,title,sizeof title)==32&&!strcmp(title,"PONG"));
+    assert(zell_arcade_title_fit("Kilix Fishtank",77,title,sizeof title)==64&&!strcmp(title,"FISHTANK"));
+    assert(zell_arcade_title_fit("Kitty Brokeout",77,title,sizeof title)==40&&!strcmp(title,"KITTY"));
+    assert(zell_arcade_title_fit("Super Kilix",77,title,sizeof title)==40&&!strcmp(title,"SUPER"));
+    assert(zell_arcade_title_fit("Pleb Tower",77,title,sizeof title)==40&&!strcmp(title,"TOWER"));
+    assert(zell_arcade_title_fit("Pleb Tower",80,title,sizeof title)==80&&!strcmp(title,"PLEB TOWER"));
+    assert(zell_arcade_title_fit("Pleb Plant Grower",77,title,sizeof title)==40&&!strcmp(title,"PLANT"));
+    assert(zell_arcade_title_fit("Kilix",16,title,sizeof title)==16&&!strcmp(title,"KI"));
+    assert(zell_arcade_title_fit("Supercalifragilistic",40,title,sizeof title)==40&&!strcmp(title,"SUPER"));
+    assert(zell_arcade_title_fit("Doom",7,title,sizeof title)==0&&!title[0]);
+    assert(zell_arcade_title_fit("Kilix Pong",200,title,4)==24&&!strcmp(title,"PON"));
+    assert(zell_arcade_text_visible(1.f)&&zell_arcade_text_visible(.8f)&&!zell_arcade_text_visible(.7f));
+    /* The ids follow the config; a bad line keeps the default. */
+    zell_arcade_config_parse("left\tkilix-pong\tKilix Pong\nright\tBad Id\tX\n");
+    assert(!strcmp(zell_arcade_game_id(ZELL_LANDER_ARCADE),"kilix-pong")&&!strcmp(zell_arcade_game_id(ZELL_PUZZLLM_ARCADE),"puzzllm"));
+    assert(!strcmp(zell_arcade_game_id(ZELL_TANKS_ARCADE),"bashed-earth")&&!zell_arcade_game_id(ZELL_CHESS_STOOL));
+    /* Drawn into the room: a new assignment changes that monitor only, and a
+     * game with no art gets the generic screen without trouble. */
+    zell_scene s;
+    zell_scene_init(&s,1536,1024);zell_desktop_init(&s);s.room=5;s.mode=ZELL_MODE_WALK;s.x=768;s.y=700;
+    zell_notice_set_clock(100);
+    zell_arcade_config_parse("");
+    uint64_t lander=arcade_glass_sum(&s,ZELL_LANDER_ARCADE),middle=arcade_glass_sum(&s,ZELL_PUZZLLM_ARCADE);
+    zell_arcade_config_parse("left\tdoom\tDoom\n");
+    assert(arcade_glass_sum(&s,ZELL_LANDER_ARCADE)!=lander&&arcade_glass_sum(&s,ZELL_PUZZLLM_ARCADE)==middle);
+    uint64_t doom=arcade_glass_sum(&s,ZELL_LANDER_ARCADE);
+    zell_arcade_config_parse("left\tbrand-new-game\tBrand New Game\n");
+    uint64_t generic=arcade_glass_sum(&s,ZELL_LANDER_ARCADE);
+    assert(generic!=doom&&generic!=lander);
+    /* The blink is visible on the glass. */
+    zell_notice_set_clock(700);
+    assert(arcade_glass_sum(&s,ZELL_LANDER_ARCADE)!=generic||!zell_arcade_text_visible(s.room_view.scale));
+    /* Diagonal glyphs survive: at the normal zoom the title's pixels match
+     * the font rasterized directly, stroke for stroke. */
+    assert(s.room_view.scale==1.f||s.room_view.scale==0.f);
+    zell_arcade_config_parse("left\tkilix-pong\tMown\nright\twin-win\tWin\n");
+    sr_canvas room,font;assert(sr_canvas_init(&room,s.width,s.height)&&sr_canvas_init(&font,40,16));
+    zell_draw(&s,&room);
+    const struct { int station; const char *text; } titles[2]={{ZELL_LANDER_ARCADE,"MOWN"},{ZELL_TANKS_ARCADE,"WIN"}};
+    for(int t=0;t<2;t++){
+        zell_rect g=zell_arcade_screen(titles[t].station);float gx,gy;
+        zell_world_to_screen(&s,(float)g.x,(float)g.y,&gx,&gy);
+        int w=(int)strlen(titles[t].text)*8,ox=(int)gx+(g.w-w)/2,oy=(int)gy+2,lit=0;
+        sr_clear(&font,0);sr_text(&font,0,0,titles[t].text,0xffffffu,1,1);
+        for(int y=0;y<16;y++)for(int x=0;x<w;x++)if((font.px[y*font.w+x]&0xffffffu)==0xffffffu){
+            lit++;assert((room.px[(oy+y)*room.w+ox+x]&0xffffffu)==0xfff1a8u);
+        }
+        assert(lit>40);
+    }
+    sr_canvas_free(&font);sr_canvas_free(&room);
+    zell_arcade_config_parse("");
+}
 /* Dialogue portraits: staff stations speak with their own face, objects with none. */
 static void test_portraits(void){
     for(int i=0;i<ZELL_STATIONS;i++){
@@ -1377,7 +1472,7 @@ static void test_portraits(void){
         /* Opaque backgrounds: no portrait is a cutout. */
         assert((a->pixels[0]>>24)==255u&&(a->pixels[ZELL_PORTRAIT_SIZE*ZELL_PORTRAIT_SIZE-1]>>24)==255u);
     }
-    assert(ZELL_ART_COUNT==ZELL_ART_PORTRAIT+ZELL_PORTRAITS);
+    assert(ZELL_ART_ARCADE==ZELL_ART_PORTRAIT+ZELL_PORTRAITS);
     /* Layout: the text column gives way to the portrait, not in narrow windows. */
     assert(zell_portrait_indent(500,ZELL_PORTRAIT_WIZARD,ZELL_PORTRAIT_SIZE)==ZELL_PORTRAIT_SIZE+ZELL_PORTRAIT_GAP);
     assert(zell_portrait_indent(500,ZELL_PORTRAIT_KILIX,ZELL_PORTRAIT_BUBBLE)==ZELL_PORTRAIT_BUBBLE+ZELL_PORTRAIT_GAP);
@@ -4598,6 +4693,7 @@ int main(void) {
     test_game_room_games();
     test_arcade_setup();
     test_portraits();
+    test_arcade_screens();
     test_meditation_bonsai_computer();
     test_game_room();
     test_fleet_board();

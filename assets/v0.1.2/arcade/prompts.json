@@ -1,0 +1,348 @@
+{
+  "generator": "Built-in image generation tool",
+  "processing": "Pillow RGB conversion and nearest-neighbor resize to 320x240; contact sheet assembly.",
+  "assets": [
+    {
+      "id": "minesweeper",
+      "title": "Minesweeper",
+      "scene": "An original raised teal tiled minefield viewed at a slight isometric angle, several orange triangular flags on thin poles marking hidden mines, a few exposed dark round mines and safe depressed blank tiles. Geometric puzzle clarity. No numbered tiles, no desktop interface, no smiley faces, no imitation of any existing game's trade dress.",
+      "based_on": "/home/pleb/gpu_terminal/kilix/desktop/apps/mines.py",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: An original raised teal tiled minefield viewed at a slight isometric angle, several orange triangular flags on thin poles marking hidden mines, a few exposed dark round mines and safe depressed blank tiles. Geometric puzzle clarity. No numbered tiles, no desktop interface, no smiley faces, no imitation of any existing game's trade dress.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-13c3bb52-2bef-4f91-993e-f62cd5cf3b80.png",
+      "output": {
+        "file": "minesweeper.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 87968,
+        "sha256": "b223764c47f14be107a2fbb980ad935b591291f6bf419adc21b972dc9697073e"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "solitaire",
+      "title": "Solitaire",
+      "scene": "Cascading ivory playing cards on deep green felt, seven overlapping tableau columns with a few turned burgundy patterned backs and a small stock pile. Large red diamond and black club suit pictograms only, completely blank corners, no ranks, no numerals, no letters, no royal faces. Original card design, no desktop UI or existing trade dress.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/solitaire-tui/README.md",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: Cascading ivory playing cards on deep green felt, seven overlapping tableau columns with a few turned burgundy patterned backs and a small stock pile. Large red diamond and black club suit pictograms only, completely blank corners, no ranks, no numerals, no letters, no royal faces. Original card design, no desktop UI or existing trade dress.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-14cc47b1-4cfc-4431-af59-0ab2c86eb917.png",
+      "output": {
+        "file": "solitaire.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 98656,
+        "sha256": "22d4ced5db04276c1c8b624346405c5c1671b9951609d96c3edacfe5a44a7874"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "doom",
+      "title": "Doom",
+      "scene": "An ORIGINAL dark science-fiction corridor receding toward a brilliant turquoise energy portal, angular copper conduits and violet shadows, dramatic amber floor reflections. No characters, no monsters, no weapons, no recognizable franchise architecture, iconography or trade dress. Pure original genre scene.",
+      "based_on": "/home/pleb/gpu_terminal/kilix/desktop/games.py",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: An ORIGINAL dark science-fiction corridor receding toward a brilliant turquoise energy portal, angular copper conduits and violet shadows, dramatic amber floor reflections. No characters, no monsters, no weapons, no recognizable franchise architecture, iconography or trade dress. Pure original genre scene.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-f32e1c8e-fa54-4654-a217-ab0b05153935.png",
+      "output": {
+        "file": "doom.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 115013,
+        "sha256": "0d370ee8fb0480504bee6403495800b1ff11155b3e618c771aaa6290c4746694"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "dosbox",
+      "title": "DOSBox",
+      "scene": "An original retro beige desktop PC and bulky CRT on a dark violet desk, cyan screen showing only an abstract geometric glow, two large floppy disks with completely blank labels in foreground, simple blank keyboard keys. Warm amber highlights, nostalgic computing still life. No brand markings, no terminal prompt, no characters on screen or keyboard, no existing product trade dress.",
+      "based_on": "/home/pleb/gpu_terminal/kilix/desktop/games.py",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: An original retro beige desktop PC and bulky CRT on a dark violet desk, cyan screen showing only an abstract geometric glow, two large floppy disks with completely blank labels in foreground, simple blank keyboard keys. Warm amber highlights, nostalgic computing still life. No brand markings, no terminal prompt, no characters on screen or keyboard, no existing product trade dress.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-f3391524-f0ce-4c7b-ba87-20f849b01cad.png",
+      "output": {
+        "file": "dosbox.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 91464,
+        "sha256": "3001df8d73dc24d7ccf5f6980be0445e756bfb4ed74728a26705352f64f542fb"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "bashed-earth",
+      "title": "Bashed Earth",
+      "scene": "Side-on artillery duel: two small distinct tracked tanks on opposite rolling destructible dirt hills with green grass edges, one arcing bright shell trajectory crossing the central sky and a fiery crater bursting near the opposing tank. Large simple orange explosion, navy night sky, dirt strata. Tanks clearly readable, not infantry combat.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/bashed-earth/README.md; docs/screenshot.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: Side-on artillery duel: two small distinct tracked tanks on opposite rolling destructible dirt hills with green grass edges, one arcing bright shell trajectory crossing the central sky and a fiery crater bursting near the opposing tank. Large simple orange explosion, navy night sky, dirt strata. Tanks clearly readable, not infantry combat.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-14d51bdf-635f-47ea-91da-13fe9d5f0e6b.png",
+      "output": {
+        "file": "bashed-earth.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 88169,
+        "sha256": "88fa6a52f77d3503ee035aaaab5ca54764694fa89c212b32c14222d477202640"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "kilix-jpak",
+      "title": "Kilix JPAK",
+      "scene": "Side-view enclosed star-vault puzzle chamber: an orange cat salvager with pointed ears and tail flies vertically with a compact jetpack, reaching cyan diamond-shaped star motes among stacked purple platforms, a magnetic climbing rail, erodible violet foam blocks and a closed circular iris exit. Emphasize compact vertical maze exploration and jet flame. No alphabetic symbols on gates.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/kilix-jpak/README.md; docs/screenshot.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: Side-view enclosed star-vault puzzle chamber: an orange cat salvager with pointed ears and tail flies vertically with a compact jetpack, reaching cyan diamond-shaped star motes among stacked purple platforms, a magnetic climbing rail, erodible violet foam blocks and a closed circular iris exit. Emphasize compact vertical maze exploration and jet flame. No alphabetic symbols on gates.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-4c784d12-c4e1-4af6-a478-ab90c7a015f0.png",
+      "output": {
+        "file": "kilix-jpak.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 109955,
+        "sha256": "294154813c6cb03f93c6677a9b2c7620add21a74e2a7faed0a273f932bad0c1f"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "kilix-rancher",
+      "title": "Kilix Rancher",
+      "scene": "A large expressive orange fire-kitten with flame-tipped ears and a blazing tail practices a playful pounce toward a straw training dummy at a cozy stone-and-timber ranch paddock. Green meadow, warm sunset, small wooden fence. Four-legged kitten is the unmistakable center, creature-raising and training mood, no humanoid trainer.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/kilix-rancher/README.md; docs/media/kilix-rancher-ranch.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: A large expressive orange fire-kitten with flame-tipped ears and a blazing tail practices a playful pounce toward a straw training dummy at a cozy stone-and-timber ranch paddock. Green meadow, warm sunset, small wooden fence. Four-legged kitten is the unmistakable center, creature-raising and training mood, no humanoid trainer.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-1b486f25-d8d3-43df-9674-2489c58ea1f3.png",
+      "output": {
+        "file": "kilix-rancher.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 123536,
+        "sha256": "4613a2fb77239773ac467e24b8cb5521c0623520369dbdfc4997a648b634420c"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "kilix-pong",
+      "title": "Kilix Pong",
+      "scene": "Minimal top-down paddle-ball arena on midnight indigo: tall cyan paddle on left, tall coral paddle on right, bright ivory ball with a short diagonal motion trail and square impact sparks. The right paddle represents a trained AI rival through faint connected circuit nodes immediately behind it, entirely abstract without a face or label. Horizontal court occupies center band, a faint central divider, clean athletic tension. Do not depict a table tennis table or bats.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/kilix-pong/README.md; src/render.c; brief identifies AI opponent as d3",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: Minimal top-down paddle-ball arena on midnight indigo: tall cyan paddle on left, tall coral paddle on right, bright ivory ball with a short diagonal motion trail and square impact sparks. The right paddle represents a trained AI rival through faint connected circuit nodes immediately behind it, entirely abstract without a face or label. Horizontal court occupies center band, a faint central divider, clean athletic tension. Do not depict a table tennis table or bats.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-a6a29e2d-ac5a-45db-8f7f-31863410efb7.png",
+      "output": {
+        "file": "kilix-pong.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 65966,
+        "sha256": "0f1ed6510ba8a51206602a2661bc5b5244f2ad7202f26641ec66adda60f3b823"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "pleb-tower",
+      "title": "Pleb Tower",
+      "scene": "Top-down neighborhood tower defense: a looping gray road through amber autumn trees and modest workshops, three improvised defensive turrets on green build pads firing toward a line of small invading wheeled robots on the bend. A radio relay and a block hub beyond the curve. Road and attacking machines must be large and clear, not a medieval tower or fantasy castle.",
+      "based_on": "/home/pleb/gpu_terminal/games/pleb-tower/README.md; docs/gameplay.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: Top-down neighborhood tower defense: a looping gray road through amber autumn trees and modest workshops, three improvised defensive turrets on green build pads firing toward a line of small invading wheeled robots on the bend. A radio relay and a block hub beyond the curve. Road and attacking machines must be large and clear, not a medieval tower or fantasy castle.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-76285dec-edc8-4f73-8da1-f0d2b76f3869.png",
+      "output": {
+        "file": "pleb-tower.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 140329,
+        "sha256": "9686601c327958548cfe7e11a9908d000cc64f5af5ebf7bcf89ae4efc155e30d"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "kilix-lights",
+      "title": "Kilix Lights",
+      "scene": "A prominent square five-by-five puzzle board of chunky vintage electrical switches in a dark workshop. Exactly five rows and five columns: alternating unlit teal plates and bright amber lamps, a central lit cross-shaped cluster makes the orthogonal toggle mechanic visible. Subtle copper wires and workbench silhouette behind, no labels or switch markings. The switch board is central and large.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/kilix-lights/README.md; assets/source/electrical-workshop.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: A prominent square five-by-five puzzle board of chunky vintage electrical switches in a dark workshop. Exactly five rows and five columns: alternating unlit teal plates and bright amber lamps, a central lit cross-shaped cluster makes the orthogonal toggle mechanic visible. Subtle copper wires and workbench silhouette behind, no labels or switch markings. The switch board is central and large.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-1afecb7d-058e-440d-a43a-a0da2793ac33.png",
+      "output": {
+        "file": "kilix-lights.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 104734,
+        "sha256": "150a108b79d2831024fcd62ff0ad978f2dec9d11b2c19b890481614b56c630d3"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "super-kilix",
+      "title": "Super Kilix",
+      "scene": "Side-scrolling machine-world platform action: orange cat salvager with small magnetic boots and micro-thruster leaps horizontally across a broken metal terrace toward a chunky mechanical guardian with a purple core. Rust-gold platforms, teal riser rail, distant derelict star-vault silhouettes. Strong broad horizontal jump arc and open gap distinguish this from a vertical jetpack maze. Entirely original robots and world, no familiar commercial platformer motifs.",
+      "based_on": "/home/pleb/gpu_terminal/games/super-kilix/README.md; docs/screenshot.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: Side-scrolling machine-world platform action: orange cat salvager with small magnetic boots and micro-thruster leaps horizontally across a broken metal terrace toward a chunky mechanical guardian with a purple core. Rust-gold platforms, teal riser rail, distant derelict star-vault silhouettes. Strong broad horizontal jump arc and open gap distinguish this from a vertical jetpack maze. Entirely original robots and world, no familiar commercial platformer motifs.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-858308fa-507f-46a8-b5fa-f8e588d36730.png",
+      "output": {
+        "file": "super-kilix.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 116114,
+        "sha256": "5db2d9ab6759fe4c844adb9a22509fd4f2ab2ed8be7d29c53f5787560fe7b482"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "joustix",
+      "title": "Joustix",
+      "scene": "A small armored rider on a golden flying ostrich flaps above an opposing rider on a dark purple buzzard; their lances point toward one another. Floating stone ledges and one egg below, volcanic cavern with a restrained orange lava band above a quiet dark bottom margin. Clear two-bird silhouettes, moonlit blue rock. Original character designs.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/joustix/README.md; docs/screenshots/joustix-gameplay.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: A small armored rider on a golden flying ostrich flaps above an opposing rider on a dark purple buzzard; their lances point toward one another. Floating stone ledges and one egg below, volcanic cavern with a restrained orange lava band above a quiet dark bottom margin. Clear two-bird silhouettes, moonlit blue rock. Original character designs. Anatomical requirement: the golden player mount MUST unmistakably be an ostrich with a VERY LONG upright bare curved neck, small head, round feathered body, small flapping wings and two long bare running legs with two-toed feet. Not an eagle, not a griffin, not a chicken. The opposing purple buzzard has a short neck and broad wings, contrasting strongly.",
+      "previous_prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: A small armored rider on a golden flying ostrich flaps above an opposing rider on a dark purple buzzard; their lances point toward one another. Floating stone ledges and one egg below, volcanic cavern with a restrained orange lava band above a quiet dark bottom margin. Clear two-bird silhouettes, moonlit blue rock. Original character designs.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-07216f14-cd76-45d9-8f26-84dc26030426.png",
+      "output": {
+        "file": "joustix.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 120232,
+        "sha256": "892d14549f377568c6e2ef3279e9374dddb2337ec1fbd3b3842bf25ba3013a39"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "chess-bash",
+      "title": "Chess Bash",
+      "scene": "Isometric eight-by-eight chess battlefield, red and blue miniature medieval armies represented by distinctive chunky crowned king, mounted knight, rook tower and pawn soldiers. Two front pieces face off mid-capture on the central board, others in sparse ranks. Mossy stone surroundings, amber sunlight and blue shadow. Board perspective and chess silhouettes unmistakable, no coordinate labels.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/chess-bash/README.md; docs/media/chess-bash-gameplay.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: Isometric eight-by-eight chess battlefield, red and blue miniature medieval armies represented by distinctive chunky crowned king, mounted knight, rook tower and pawn soldiers. Two front pieces face off mid-capture on the central board, others in sparse ranks. Mossy stone surroundings, amber sunlight and blue shadow. Board perspective and chess silhouettes unmistakable, no coordinate labels.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-a6d99383-1ad4-4fe1-886e-ca61bd16aee3.png",
+      "output": {
+        "file": "chess-bash.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 138890,
+        "sha256": "e91fa16054091a25b2e2b65b2d84bd2dc460c8cc68544da1bbf156ad0231fc4c"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "kilix-fishtank",
+      "title": "Kilix Fishtank",
+      "scene": "Side-view colorful aquarium feeding frenzy: large orange-and-white clownfish, blue tang and yellow tang swim toward sinking food pellets; a shark silhouette patrols farther back. Teal water, a few plants, coral and pale sandy bed. Fish have species-readable silhouettes, big foreground fish, tiny bubbles only in action band. No fishing UI.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/kilix-fishtank/README.md",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: Side-view colorful aquarium feeding frenzy: large orange-and-white clownfish, blue tang and yellow tang swim toward sinking food pellets; a shark silhouette patrols farther back. Teal water, a few plants, coral and pale sandy bed. Fish have species-readable silhouettes, big foreground fish, tiny bubbles only in action band. No fishing UI.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-ee555f41-9f0e-4b9d-a350-37f03df9a578.png",
+      "output": {
+        "file": "kilix-fishtank.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 113504,
+        "sha256": "aa6a8091b56a9472487669fe90bba4beab2215a60f6bbb464c5371393d859f48"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "terminal-lander",
+      "title": "Terminal Lander",
+      "scene": "A compact four-legged lunar landing craft with a bright downward thruster descends toward a flat cyan-lit landing pad nestled between jagged gray moon ridges. Small blue Earth off to one side below top quiet band. Navy space, gold craft and orange exhaust, clear controlled descent composition. No pad numbers or telemetry.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/kilix-lander/README.md; docs/screenshot.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: A compact four-legged lunar landing craft with a bright downward thruster descends toward a flat cyan-lit landing pad nestled between jagged gray moon ridges. Small blue Earth off to one side below top quiet band. Navy space, gold craft and orange exhaust, clear controlled descent composition. No pad numbers or telemetry.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-826f8534-8348-4b02-a08d-a059cbca9c6a.png",
+      "output": {
+        "file": "terminal-lander.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 92628,
+        "sha256": "26e4144f3c8470e9bc1ee69d739a51acfa085160e91f95d7fd6f685c9ab01d29"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "kitty-brokeout",
+      "title": "Kitty Brokeout",
+      "scene": "Front-on brick-breaker playfield: several rows of gold, coral and teal rectangular bricks across upper middle band, a bright ball breaking one brick into square fragments, diagonal ball trail down toward one broad horizontal cyan paddle near lower middle. One falling power capsule with a blank face. Dark indigo background. Not a cat portrait; this game is paddle and bricks.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/kilix-brokeout/README.md; docs/screenshot.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: Front-on brick-breaker playfield: several rows of gold, coral and teal rectangular bricks across upper middle band, a bright ball breaking one brick into square fragments, diagonal ball trail down toward one broad horizontal cyan paddle near lower middle. One falling power capsule with a blank face. Dark indigo background. Not a cat portrait; this game is paddle and bricks.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-a02a5748-7c28-4564-9a40-9c2dd09c0c3d.png",
+      "output": {
+        "file": "kitty-brokeout.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 74978,
+        "sha256": "01d4b16b18b0dbdc7ce4910f55dfda7738b705b56c08a3983eab8231b18fe0d9"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "kilix-land",
+      "title": "Kilix Land",
+      "scene": "A cozy fantasy beacon workshop social room, slightly top-down: orange cat adventurer in green hood and tunic stands with a stocky badger craftsman and a tall hare courier beside a glowing brass beacon and a workbench. Warm hearth, books as unmarked shapes, dark timber upper wall. Focus on meeting companions and conversation without speech balloons, text, or combat. Large readable friendly silhouettes.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-land/README.md; docs/room.png; assets/v0.1.0/walk.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: A cozy fantasy beacon workshop social room, slightly top-down: orange cat adventurer in green hood and tunic stands with a stocky badger craftsman and a tall hare courier beside a glowing brass beacon and a workbench. Warm hearth, books as unmarked shapes, dark timber upper wall. Focus on meeting companions and conversation without speech balloons, text, or combat. Large readable friendly silhouettes.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-39d4dd5d-6052-4f5f-b6d9-5b4ed4305c7a.png",
+      "output": {
+        "file": "kilix-land.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 135423,
+        "sha256": "ce86b1ff55b5e4fbeb81a9531c85b1ba66f5976be824a088ef55d86b7ad0e8c4"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "pleb-plant-grower",
+      "title": "Plant Grower",
+      "scene": "One lush broad-leaf variegated houseplant in a terracotta pot and saucer on a windowsill, a small watering can pouring a few visible droplets into soil. Side-on close still life with strong green leaves, warm amber window light, cool blue shadows. Focus on caring for a single indoor plant, not crops or outdoor farming. Window remains quiet and dark at top.",
+      "based_on": "/home/pleb/gpu_terminal/games/pleb-plant-grower/README.md; docs/screenshot.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: One lush broad-leaf variegated houseplant in a terracotta pot and saucer on a windowsill, a small watering can pouring a few visible droplets into soil. Side-on close still life with strong green leaves, warm amber window light, cool blue shadows. Focus on caring for a single indoor plant, not crops or outdoor farming. Window remains quiet and dark at top.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-e911f1f0-997d-47c5-be00-ac111a1b1eed.png",
+      "output": {
+        "file": "pleb-plant-grower.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 103700,
+        "sha256": "800be5b0de86ca19f87e8b8210c76d6d05b35437f337ffd9d7734c68a933e8d9"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "tictactoe-tui",
+      "title": "Tic-Tac-Toe",
+      "scene": "A large three-by-three board centered in a dark indigo arcade space, using solid coral diamond tokens and solid cyan circular tokens instead of letter-shaped marks. Exactly nine square cells, five occupied: coral diamonds in top-left and center, cyan discs in top-right and bottom-left and middle-right; other cells empty, creating an imminent diagonal win. Tokens are physical filled geometric pieces, not glyphs. No crosses, no outlined rings, no letters or numbers.",
+      "based_on": "/home/pleb/gpu_terminal/games/kilix-games/tictactoe-tui/README.md",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: A large three-by-three board centered in a dark indigo arcade space, using solid coral diamond tokens and solid cyan circular tokens instead of letter-shaped marks. Exactly nine square cells, five occupied: coral diamonds in top-left and center, cyan discs in top-right and bottom-left and middle-right; other cells empty, creating an imminent diagonal win. Tokens are physical filled geometric pieces, not glyphs. No crosses, no outlined rings, no letters or numbers. Strict subject restriction: ONLY the three-by-three board and its geometric tokens against dark empty space. No people, no faces, no mascots, no characters, no decorative figures. Board is the sole subject and fills central band.",
+      "previous_prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: A large three-by-three board centered in a dark indigo arcade space, using solid coral diamond tokens and solid cyan circular tokens instead of letter-shaped marks. Exactly nine square cells, five occupied: coral diamonds in top-left and center, cyan discs in top-right and bottom-left and middle-right; other cells empty, creating an imminent diagonal win. Tokens are physical filled geometric pieces, not glyphs. No crosses, no outlined rings, no letters or numbers.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-4311dd7a-8872-4c94-a3f9-4ce95142bcb2.png",
+      "output": {
+        "file": "tictactoe-tui.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 64607,
+        "sha256": "f7d674b19e4f8dbae28707a3e2df00c09f5e4ccea1d323229dded0ef8117d2c1"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    },
+    {
+      "id": "puzzllm",
+      "title": "PuzzLLM",
+      "scene": "A small orange fire-kitten in a green adventurer outfit stands in the central aisle of a locked futuristic puzzle room, between two large computer consoles with blank cyan and amber screens displaying only a few solid geometric blocks. At the back a sliding door has just opened under a green status lamp, showing warm light beyond. Slight top-down view; room-solving through computer interaction is the subject, no robot character, no code glyphs, no written terminal content.",
+      "based_on": "/home/pleb/gpu_terminal/worktrees/kilix-games-puzzllm/puzzllm/README.md; assets/v0.1.0/walk.png",
+      "prompt": "Use case: stylized-concept. Create one original arcade attract-screen illustration, landscape 4:3, opaque full bleed. Cohesive 1990s pixel-art series: chunky deliberate square pixels, restrained indigo shadows, bright cyan, amber, coral and jade highlights, crisp strong silhouettes, simple readable forms, subtle CRT palette energy without blur or screen framing. Must remain readable at 120x90 pixels. Place all principal action between 22% and 85% of image height; top 22% calm dark background for later title overlay, bottom 15% quiet dark background for later prompt overlay, integrated naturally. ABSOLUTELY NO TEXT, logos, lettering, numbers, watermarks, UI, scores, menus or labels. Do not draw any arcade cabinet or outer monitor. Subject: A small orange fire-kitten in a green adventurer outfit stands in the central aisle of a locked futuristic puzzle room, between two large computer consoles with blank cyan and amber screens displaying only a few solid geometric blocks. At the back a sliding door has just opened under a green status lamp, showing warm light beyond. Slight top-down view; room-solving through computer interaction is the subject, no robot character, no code glyphs, no written terminal content.",
+      "generated_source": "/home/pleb/.codex/generated_images/01a23467-1ec0-7a71-8f1c-04d189be1e15/exec-62fde793-41b1-4e01-9199-4ed221c79e22.png",
+      "output": {
+        "file": "puzzllm.png",
+        "width": 320,
+        "height": 240,
+        "mode": "RGB",
+        "bytes": 114557,
+        "sha256": "6584dad2f0450b9238c7e252d8898b9e6f36aaff4a0f66b4231e36379edab6f4"
+      },
+      "visual_review": "Passed: no legible text, letters, numbers or logos; distinct subject; readable at 320x240 and 120x90."
+    }
+  ]
+}

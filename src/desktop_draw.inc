@@ -335,10 +335,87 @@ static void desktop_arcade_setup(const zell_scene *s,sr_canvas *c,int cx,int cy,
  float scan=sy+(float)((s->flame_tick/2)%(int)sh);
  sr_fill_rect(c,sx,scan,sw,1,0xbffff0u,.18f);
 }
+/* A cabinet's monitor: its game's attract screen, drawn into a small
+ * offscreen CRT at 5/4 of the glass and scaled onto it with the rest of the
+ * room; the text is drawn afterwards straight onto the glass. */
+#define ARCADE_OVERSAMPLE_NUM 5
+#define ARCADE_OVERSAMPLE_DEN 4
+static void arcade_outlined(sr_canvas *o,int x,int y,const char *text,uint32_t color){
+ static const int dx[4]={-1,1,0,0},dy[4]={0,0,-1,1};
+ for(int i=0;i<4;i++)sr_text(o,(float)(x+dx[i]),(float)(y+dy[i]),text,0x06040cu,.85f,1);
+ sr_text(o,(float)x,(float)y,text,color,1,1);
+}
+static void desktop_arcade_screen(const zell_scene *s,sr_canvas *c,int cx,int cy,int slot,int station){
+ static sr_canvas off[ZELL_ARCADES];
+ zell_rect g=zell_arcade_screen(station);
+ if(g.w<=0||slot<0||slot>=ZELL_ARCADES)return;
+ int ow=g.w*ARCADE_OVERSAMPLE_NUM/ARCADE_OVERSAMPLE_DEN,oh=g.h*ARCADE_OVERSAMPLE_NUM/ARCADE_OVERSAMPLE_DEN;
+ if(!off[slot].px&&!sr_canvas_init(&off[slot],ow,oh))return;
+ sr_canvas *o=&off[slot];
+ const char *id=zell_arcade_game_id(station),*title=zell_arcade_game(station);
+ int art=zell_arcade_art(id);const zell_art *a=art>=0?zell_art_get(art):NULL;
+ if(a){
+  /* Fit and crop: cover the glass, centred. */
+  sr_canvas src;sr_canvas_wrap(&src,a->pixels,a->width,a->height);
+  int dw=ow,dh=a->height*ow/a->width;
+  if(dh<oh){dh=oh;dw=a->width*oh/a->height;}
+  sr_fill_rect(o,0,0,(float)ow,(float)oh,0x000000u,1);
+  sr_blit_scaled(o,&src,(ow-dw)/2,(oh-dh)/2,dw,dh,1.0f);
+ }else{
+  /* No art for this game: a night-sky attract screen of its own. */
+  for(int y=0;y<oh;y++){
+   int t=y*255/(oh>1?oh-1:1);
+   uint32_t col=(uint32_t)((10+t/6)<<16|(6+t/14)<<8|(36+t/4));
+   sr_fill_rect(o,0,(float)y,(float)ow,1,col,1);
+  }
+  unsigned h=2166136261u;
+  for(const char *p=id?id:"";*p;p++)h=(h^(unsigned char)*p)*16777619u;
+  for(int k=0;k<28;k++){
+   h=h*1103515245u+12345u;int x=(int)((h>>8)%(unsigned)ow);
+   h=h*1103515245u+12345u;int y=(int)((h>>8)%(unsigned)oh);
+   float tw=.45f+.55f*(float)(((s->flame_tick/6)+k)%7)/6.f;
+   sr_fill_rect(o,(float)x,(float)y,k%5?1.f:2.f,k%5?1.f:2.f,0xd8e8ffu,tw);
+  }
+  sr_fill_rect(o,0,(float)(oh*3/4),(float)ow,(float)(oh/4),0x3a1656u,.55f);
+ }
+ /* The tube: scanlines, darker edges and corners. */
+ for(int y=1;y<oh;y+=2)sr_fill_rect(o,0,(float)y,(float)ow,1,0x000000u,.2f);
+ for(int r=0;r<6;r++)sr_stroke_rect(o,(float)r,(float)r,(float)(ow-2*r),(float)(oh-2*r),1,0x000000u,.32f-.05f*(float)r);
+ for(int k=0;k<6;k++){
+  float side=(float)(6-k)*2.f,al=.12f;
+  sr_fill_rect(o,0,0,side,side,0,al);sr_fill_rect(o,(float)ow-side,0,side,side,0,al);
+  sr_fill_rect(o,0,(float)oh-side,side,side,0,al);sr_fill_rect(o,(float)ow-side,(float)oh-side,side,side,0,al);
+ }
+ int x=g.x-cx,y=g.y-cy;
+ /* A faint glow on the bezel, then the picture, then glass glare. */
+ sr_fill_rect(c,(float)(x-3),(float)(y-3),(float)(g.w+6),(float)(g.h+6),0x9fe8ffu,.10f);
+ sr_blit_scaled(c,o,x,y,g.w,g.h,1.0f);
+ sr_fill_rect(c,(float)(x+3),(float)(y+2),(float)(g.w/3),1,0xffffffu,.18f);
+ sr_fill_rect(c,(float)(x+2),(float)(y+3),1,(float)(g.h/4),0xffffffu,.12f);
+ /* Overlays at the glass's own resolution with the font at whole-pixel
+  * scale, so every stroke survives; only where the view keeps them readable. */
+ if(zell_arcade_text_visible(s->room_view.scale>0.f?s->room_view.scale:1.f)){
+  char text[32];int w=zell_arcade_title_fit(title,g.w-4,text,sizeof text);
+  if(w>0)arcade_outlined(c,x+(g.w-w)/2,y+2,text,0xfff1a8u);
+  int blink=zell_arcade_blink(zell_notice_clock_ms());
+  const char *message=blink==1?"PRESS START":blink==2?"INSERT COIN":NULL;
+  if(message){
+   int mw=(int)strlen(message)*8;
+   if(mw>g.w-2&&blink==1){message="START";mw=40;}
+   if(mw>g.w-2&&blink==2){message="COIN";mw=32;}
+   arcade_outlined(c,x+(g.w-mw)/2,y+g.h-17,message,blink==1?0x8ffcffu:0xff9be6u);
+  }
+ }
+}
 static bool desktop_npc_shown(const zell_scene *s,const zell_byte *b);
 static void desktop_npc(const zell_scene *s,const zell_byte *b,sr_canvas *c,int cx,int cy);
 static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool front){
  int near=zell_desktop_near(s);
+ /* The Game Room's cabinets play their games' attract screens. */
+ if(!front&&s->room==5){
+  static const int cabinets[ZELL_ARCADES]={ZELL_LANDER_ARCADE,ZELL_PUZZLLM_ARCADE,ZELL_TANKS_ARCADE};
+  for(int i=0;i<ZELL_ARCADES;i++)desktop_arcade_screen(s,c,cx,cy,i,cabinets[i]);
+ }
  /* d3 stands on the Game Room floor: behind Kilix or in front, by their feet. */
  if(desktop_npc_shown(s,&s->d3)&&(s->d3.y>s->y)==front)desktop_npc(s,&s->d3,c,cx,cy);
  /* Floor pass, before Kilix and before anything that stands over him. */

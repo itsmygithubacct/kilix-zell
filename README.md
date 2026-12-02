@@ -40,6 +40,14 @@ room's labels read the titles from `arcade-cabinets.txt` beside it when you
 enter the room or leave the screen. A missing or malformed entry keeps that
 cabinet's default.
 
+Each cabinet's monitor runs its game's attract screen like an old CRT, with
+scanlines, darker edges and a faint glow. The game's title sits at the top and
+PRESS START / INSERT COIN blinks at the bottom; when the room is drawn too
+small to read them, only the picture shows. The pictures come from
+`assets/v0.1.2/arcade/<game id>.png`, compiled to 112x84. A game without one
+gets a generic starry screen with its title. A new choice on the setup screen
+shows on the monitor when you leave it.
+
 ## Start
 
 ```sh

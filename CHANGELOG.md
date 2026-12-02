@@ -4,6 +4,9 @@
 
 These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 
+- The Game Room's arcade monitors show the assigned game's attract screen on
+  a small CRT, with its title and a blinking PRESS START / INSERT COIN. Games
+  without art get a generic starry screen.
 - d3's Pong menu also offers Kilix Pong's other model players: Needle 2,
   Needle 3, LFM2 and Qwen 3.5 0.8B on llama.cpp.
 - The Librarian opens documents in kilix-pdf, where you stopped: Continue

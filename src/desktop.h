@@ -384,6 +384,27 @@ int zell_portrait_indent(int text_width,int portrait,int size);
 #define ZELL_ARCADES 3
 #define ZELL_ARCADE_TITLE_MAX 32
 void zell_arcade_config_parse(const char *text);
+/* The catalog id a cabinet plays ("terminal-lander"), NULL for other stations. */
+const char *zell_arcade_game_id(int station);
+/* A cabinet's monitor glass and painted body in world pixels; empty otherwise. */
+zell_rect zell_arcade_screen(int station);
+zell_rect zell_arcade_body(int station);
+/* Attract-screen art for a game id: ZELL_ART_ARCADE+n, or -1 (a generic
+ * screen is drawn instead). */
+#define ZELL_ARCADE_ARTS 20
+int zell_arcade_art(const char *id);
+const char *zell_arcade_art_id(int index);
+/* The bottom band's blink: 0 off, 1 PRESS START, 2 INSERT COIN. Lit for the
+ * first BLINK_ON_MS of each second; the message alternates every MESSAGE_MS. */
+#define ZELL_ARCADE_BLINK_ON_MS 600
+#define ZELL_ARCADE_MESSAGE_MS 4000
+int zell_arcade_blink(int64_t ms);
+/* The title in capitals, cut to max_px of 8 px cells (at a word break when
+ * that keeps most of it). Returns its width in pixels. */
+int zell_arcade_title_fit(const char *title,int max_px,char *out,size_t cap);
+/* Whether the monitors' text is readable at this room view scale. */
+#define ZELL_ARCADE_TEXT_MIN_PX 12.f
+bool zell_arcade_text_visible(float view_scale);
 /* Re-reads the file under the Zell state directory; no file means defaults. */
 void zell_arcade_config_load(void);
 const char *zell_arcade_config_path(void);

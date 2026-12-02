@@ -1,6 +1,7 @@
 #include "desktop.h"
 #include <math.h>
 #include <string.h>
+#include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -176,12 +177,69 @@ int zell_portrait_indent(int text_width,int portrait,int size){
 }
 /* The cabinets' painted bodies, measured from the room art, and their
  * default games. The Arcade setup screen can give each another game. */
-static const struct { int station; zell_rect body; const char *slot,*game; } arcades[ZELL_ARCADES]={
- {ZELL_LANDER_ARCADE, {467,110,160,264},"left",  "Terminal Lander"},
- {ZELL_PUZZLLM_ARCADE,{688,84,164,292}, "middle","PuzzLLM"},
- {ZELL_TANKS_ARCADE,  {913,110,160,264},"right", "Bashed Earth"}
+/* Each glass is the lit monitor inside the bezel, measured on the 1536x1024
+ * art; the right one stops above its joystick ball. */
+static const struct { int station; zell_rect body,glass; const char *slot,*game,*id; } arcades[ZELL_ARCADES]={
+ {ZELL_LANDER_ARCADE, {467,110,160,264},{503,171,81,64},"left",  "Terminal Lander","terminal-lander"},
+ {ZELL_PUZZLLM_ARCADE,{688,84,164,292}, {720,160,100,67},"middle","PuzzLLM","puzzllm"},
+ {ZELL_TANKS_ARCADE,  {913,110,160,264},{958,173,80,60},"right", "Bashed Earth","bashed-earth"}
 };
 static char arcade_title[ZELL_ARCADES][ZELL_ARCADE_TITLE_MAX];
+static char arcade_id[ZELL_ARCADES][48];
+const char *zell_arcade_game_id(int station){
+ for(size_t i=0;i<ZELL_ARCADES;i++)
+  if(arcades[i].station==station)return arcade_id[i][0]?arcade_id[i]:arcades[i].id;
+ return NULL;
+}
+zell_rect zell_arcade_screen(int station){
+ for(size_t i=0;i<ZELL_ARCADES;i++)if(arcades[i].station==station)return arcades[i].glass;
+ return (zell_rect){0,0,0,0};
+}
+zell_rect zell_arcade_body(int station){
+ for(size_t i=0;i<ZELL_ARCADES;i++)if(arcades[i].station==station)return arcades[i].body;
+ return (zell_rect){0,0,0,0};
+}
+/* The order tools/compile_desktop.py compiles ARCADE_GAMES in. */
+static const char *const arcade_art_ids[ZELL_ARCADE_ARTS]={
+ "minesweeper","solitaire","doom","dosbox","bashed-earth","kilix-jpak","kilix-rancher","kilix-pong",
+ "pleb-tower","kilix-lights","super-kilix","joustix","chess-bash","kilix-fishtank","terminal-lander",
+ "kitty-brokeout","kilix-land","pleb-plant-grower","tictactoe-tui","puzzllm"};
+int zell_arcade_art(const char *id){
+ for(int i=0;id&&i<ZELL_ARCADE_ARTS;i++)if(!strcmp(id,arcade_art_ids[i]))return ZELL_ART_ARCADE+i;
+ return -1;
+}
+const char *zell_arcade_art_id(int index){return index>=0&&index<ZELL_ARCADE_ARTS?arcade_art_ids[index]:NULL;}
+int zell_arcade_blink(int64_t ms){
+ if(ms<0)ms=0;
+ if(ms%1000>=ZELL_ARCADE_BLINK_ON_MS)return 0;
+ return (ms/ZELL_ARCADE_MESSAGE_MS)%2?2:1;
+}
+bool zell_arcade_text_visible(float view_scale){
+ /* The 16 px font is drawn 1:1 on the glass; below ~12 pane px it is mush. */
+ return view_scale*16.f>=ZELL_ARCADE_TEXT_MIN_PX;
+}
+int zell_arcade_title_fit(const char *title,int max_px,char *out,size_t cap){
+ if(!out||cap==0)return 0;
+ out[0]=0;
+ if(!title||max_px<8)return 0;
+ size_t n=strlen(title),room=(size_t)(max_px/8);
+ if(room+1>cap)room=cap-1;
+ /* Too long: drop a leading brand word first ("Kilix Pong" -> PONG). */
+ static const char *const brands[]={"kilix ","pleb ","terminal "};
+ for(size_t b=0;n>room&&b<sizeof brands/sizeof *brands;b++){
+  size_t bn=strlen(brands[b]);
+  if(n>bn&&!strncasecmp(title,brands[b],bn)){title+=bn;n-=bn;}
+ }
+ for(size_t i=0;i<n&&i<room;i++)out[i]=(char)toupper((unsigned char)title[i]);
+ if(n<=room){out[n]=0;return (int)n*8;}
+ /* Cut at the last whole word when it keeps most of the title, else mid-word. */
+ size_t cut=room;
+ while(cut>0&&out[cut-1]!=' '&&out[cut]!=' ')cut--;
+ if(cut<room/2)cut=room;
+ while(cut>0&&out[cut-1]==' ')cut--;
+ out[cut]=0;
+ return (int)cut*8;
+}
 static char arcade_play[ZELL_ARCADES][ZELL_ARCADE_TITLE_MAX+8];
 const char *zell_arcade_game(int station){
  for(size_t i=0;i<ZELL_ARCADES;i++)
@@ -203,7 +261,7 @@ static bool arcade_id_ok(const char *s,size_t n){
  return true;
 }
 void zell_arcade_config_parse(const char *text){
- memset(arcade_title,0,sizeof arcade_title);
+ memset(arcade_title,0,sizeof arcade_title);memset(arcade_id,0,sizeof arcade_id);
  for(const char *line=text;line&&*line;){
   const char *end=strchr(line,'\n');size_t n=end?(size_t)(end-line):strlen(line);
   const char *tab1=memchr(line,'\t',n),*tab2=tab1?memchr(tab1+1,'\t',n-(size_t)(tab1+1-line)):NULL;
@@ -215,6 +273,7 @@ void zell_arcade_config_parse(const char *text){
    for(size_t i=0;ok&&i<ZELL_ARCADES;i++)
     if(strlen(arcades[i].slot)==slot_n&&!strncmp(arcades[i].slot,line,slot_n)){
      memcpy(arcade_title[i],tab2+1,title_n);arcade_title[i][title_n]=0;
+     memcpy(arcade_id[i],tab1+1,id_n);arcade_id[i][id_n]=0;
     }
   }
   line=end?end+1:NULL;

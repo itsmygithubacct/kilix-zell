@@ -126,3 +126,16 @@ atlases in `assets/v0.1.0/` and `assets/v0.1.1/`. PIL was used to crop
 reference frames, convert and resize portraits to 256×256 RGBA, and assemble
 the labeled contact sheet. No existing busts were reused. Source mappings
 and validation details are recorded in `assets/v0.1.2/portraits/REPORT.md`.
+## Zell 0.1.2 arcade attract-screen artwork
+
+The 20 game monitor illustrations in `assets/v0.1.2/arcade/` were created
+with the built-in image generation tool. Exact prompts and revisions are in
+`assets/v0.1.2/arcade/prompts.json`; research references, file sizes and
+verification notes are in `assets/v0.1.2/arcade/REPORT.md`.
+Local game READMEs, gameplay screenshots, launcher/catalog metadata and the
+existing orange-cat sprite atlas informed the subjects. The Doom, DOSBox,
+Minesweeper and Solitaire images are original genre illustrations, without
+copied logos, characters, interfaces or trade dress. No third-party game
+artwork was copied into these assets. Pillow converted and resized the
+generated images to opaque 320×240 RGB PNGs and assembled the labeled
+`contact-sheet.png`; the individual monitor images contain no text.

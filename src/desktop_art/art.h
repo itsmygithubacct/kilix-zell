@@ -38,4 +38,5 @@ extern const zell_art_source zell_art_bonsai_computer[];
 extern const zell_art_source zell_art_geek[];
 extern const zell_art_source zell_art_gamer[];
 extern const zell_art_source zell_art_portraits[];
+extern const zell_art_source zell_art_arcade[];
 #endif

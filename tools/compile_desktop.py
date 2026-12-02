@@ -5,6 +5,7 @@ zero RGB in transparent pixels. Filter in premultiplied space so the generated
 background's hidden colors cannot bleed into antialiased cutout edges.
 """
 from pathlib import Path
+import os
 import struct
 import zlib
 from PIL import Image, ImageDraw
@@ -65,7 +66,19 @@ SHEETS = (
     # Dialogue portraits, 256x256 sources compiled to 96 px squares. Panels
     # draw them at 96, speech bubbles scale them to 44. PORTRAITS fixes the order.
     ('portraits', [96] * 22),
+    # Arcade attract screens, 320x240 sources compiled to 112x84: about the
+    # cabinets' glass (80-100 px wide) at the room's own scale. ARCADE_GAMES
+    # fixes the order, which src/desktop.c's arcade_art_ids repeats.
+    ('arcade', [84] * 20),
 )
+
+# Placeholders for development may come from another directory; the build
+# uses the committed set.
+ARCADE_ASSETS = Path(os.environ.get('ZELL_ARCADE_ART_DIR') or ROOT / 'assets/v0.1.2/arcade')
+ARCADE_GAMES = ('minesweeper', 'solitaire', 'doom', 'dosbox', 'bashed-earth', 'kilix-jpak',
+                'kilix-rancher', 'kilix-pong', 'pleb-tower', 'kilix-lights', 'super-kilix',
+                'joustix', 'chess-bash', 'kilix-fishtank', 'terminal-lander', 'kitty-brokeout',
+                'kilix-land', 'pleb-plant-grower', 'tictactoe-tui', 'puzzllm')
 
 PORTRAIT_ASSETS = ROOT / 'assets/v0.1.2/portraits'
 # The order of ZELL_PORTRAIT_* in src/desktop.h.
@@ -262,7 +275,22 @@ def load_images():
     images.extend(staff_rows('geek.png'))
     images.extend(staff_rows('gamer.png'))
     images.extend(portrait(name) for name in PORTRAITS)
+    images.extend(arcade_screen(name) for name in ARCADE_GAMES)
     return images
+
+
+def arcade_screen(name):
+    """One attract screen, cropped to 4:3 so every cabinet gets the same shape."""
+    image = Image.open(ARCADE_ASSETS / (name + '.png')).convert('RGBA')
+    want = image.height * 4 // 3
+    if image.width > want:
+        left = (image.width - want) // 2
+        image = image.crop((left, 0, left + want, image.height))
+    elif image.width < want:
+        tall = image.width * 3 // 4
+        top = (image.height - tall) // 2
+        image = image.crop((0, top, image.width, top + tall))
+    return image
 
 
 def portrait(name):
