@@ -1382,7 +1382,7 @@ static void test_arcade_screens(void){
         assert(a&&a->width==112&&a->height==84);
     }
     assert(zell_arcade_art("brand-new-game")==-1&&zell_arcade_art(NULL)==-1&&!zell_arcade_art_id(ZELL_ARCADE_ARTS));
-    assert(ZELL_ART_COUNT==ZELL_ART_ARCADE+ZELL_ARCADE_ARTS&&ZELL_ART_ARCADE==ZELL_ART_PORTRAIT+ZELL_PORTRAITS);
+    assert(ZELL_ART_PROPS==ZELL_ART_ARCADE+ZELL_ARCADE_ARTS&&ZELL_ART_COUNT==ZELL_ART_PROPS+3&&ZELL_ART_ARCADE==ZELL_ART_PORTRAIT+ZELL_PORTRAITS);
     /* Each glass sits inside its cabinet's body, at the top, and they never touch. */
     const int cabinets[3]={ZELL_LANDER_ARCADE,ZELL_PUZZLLM_ARCADE,ZELL_TANKS_ARCADE};
     for(int i=0;i<3;i++){
@@ -1497,6 +1497,75 @@ static void test_portraits(void){
     assert(zell_desktop_answer_scroll_limit(960,558,answer)>zell_answer_scroll_limit(960,558,answer));
     assert(zell_desktop_answer_scroll_limit(320,198,answer)==zell_answer_scroll_limit(320,198,answer));
 }
+/* The card table opens the card games: an object station drawn over the room. */
+static void test_card_table(void){
+    zell_scene s;
+    zell_controls enter={.confirm=true};
+    float px=zell_stations[ZELL_CARD_TABLE].x*ZELL_WORLD_W,py=zell_stations[ZELL_CARD_TABLE].y*ZELL_WORLD_H;
+    place_room(&s,5,px,py);
+    for(int room=0;room<=ZELL_DOWNSTAIRS_ROOMS;room++){
+        s.room=room;assert(zell_desktop_station_visible(&s,ZELL_CARD_TABLE)==(room==5));
+    }
+    s.room=5;
+    assert(!strcmp(zell_stations[ZELL_CARD_TABLE].name,"Card table")&&zell_stations[ZELL_CARD_TABLE].art<0);
+    assert(zell_desktop_actions(ZELL_CARD_TABLE)==1&&strstr(zell_desktop_action(ZELL_CARD_TABLE,0),"Solitaire"));
+    assert(zell_station_portrait(ZELL_CARD_TABLE)==ZELL_PORTRAIT_NONE);
+    /* Its pedestal blocks him; its point is open and his own. */
+    assert(zell_desktop_blocked(&s,(float)ZELL_CARD_TABLE_X,(float)ZELL_CARD_TABLE_FOOT-8.f));
+    assert(!zell_desktop_blocked(&s,px,py)&&zell_desktop_near(&s)==ZELL_CARD_TABLE);
+    /* Clear of every other Game Room station and of the furniture. */
+    for(int st=0;st<ZELL_STATIONS;st++){
+        if(st==ZELL_CARD_TABLE||!zell_desktop_station_visible(&s,st))continue;
+        float sx=zell_stations[st].x*ZELL_WORLD_W,sy=zell_stations[st].y*ZELL_WORLD_H;
+        assert(!zell_card_table_hit((int)sx,(int)sy));
+        assert((sx-px)*(sx-px)+(sy-py)*(sy-py)>60.f*60.f);
+    }
+    for(int y=ZELL_CARD_TABLE_FOOT-100;y<ZELL_CARD_TABLE_FOOT+4;y+=4)
+        for(int x=ZELL_CARD_TABLE_X-60;x<ZELL_CARD_TABLE_X+60;x+=4){
+            assert(!zell_pool_table_hit(x,y)&&!zell_plant_hit(x,y));
+            assert(!(x>=ZELL_ARCADE_SETUP_X&&x<ZELL_ARCADE_SETUP_X+ZELL_ARCADE_SETUP_W&&y>=ZELL_ARCADE_SETUP_Y&&y<ZELL_ARCADE_SETUP_Y+ZELL_ARCADE_SETUP_H));
+        }
+    {
+        int room,mine=0;float x0,y0,x1,y1;
+        for(int i=0;zell_desktop_block_table(i,&room,&x0,&y0,&x1,&y1);i++){
+            if(room!=5||y1<=380.f)continue;
+            if(x0==1008.f&&y0==676.f){mine++;continue;}
+            assert(x1<=1008.f||x0>=1112.f||y0>=714.f||y1<=676.f);
+        }
+        assert(mine==1);
+    }
+    /* Walk from the stairs: up the open middle, then right to its west side. */
+    place_room(&s,5,768.f,(float)ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y);
+    {
+        zell_controls right={.move_x=1},up={.move_y=-1};
+        for(int i=0;i<400&&s.y>py;i++)zell_scene_tick(&s,&up);
+        for(int i=0;i<400&&s.x<px;i++)zell_scene_tick(&s,&right);
+        assert(fabsf(s.x-px)<12.f&&fabsf(s.y-py)<12.f);
+    }
+    assert(zell_desktop_near(&s)==ZELL_CARD_TABLE);
+    zell_scene_tick(&s,&enter);
+    assert(s.station==ZELL_CARD_TABLE&&s.desktop_launch&&s.mode==ZELL_MODE_DESK);
+    place_room(&s,5,768.f,560.f);zell_room_view_identity(&s);s.mouse_valid=true;
+    click_world(&s,(float)ZELL_CARD_TABLE_X,(float)ZELL_CARD_TABLE_FOOT-60.f);
+    assert(zell_desktop_click(&s)&&s.station==ZELL_CARD_TABLE&&s.desktop_launch);
+    place_room(&s,5,768.f,560.f);zell_room_view_identity(&s);s.mouse_valid=true;
+    click_world(&s,(float)ZELL_CARD_TABLE_X,(float)ZELL_CARD_TABLE_FOOT+30.f);
+    assert(!zell_desktop_click(&s)||s.station!=ZELL_CARD_TABLE);
+    /* The painted props, when compiled, are real pictures; anything else is
+     * not a prop and gets the stand-in. */
+    for(int id=ZELL_ART_PROPS;id<ZELL_ART_COUNT;id++){
+        const zell_art *a=zell_art_get(id),*p=zell_prop_art(id);
+        assert(a&&(p==NULL)==(a->width<=1));
+    }
+    assert(!zell_prop_art(ZELL_ART_ARCADE)&&!zell_prop_art(ZELL_ART_COUNT)&&!zell_prop_art(-1));
+    /* The launcher finds it by name and by game. */
+    place_room(&s,0,768.f,600.f);
+    s.mode=ZELL_MODE_LAUNCHER;s.menu_index=0;s.menu_hold=0;
+    snprintf(s.launcher_query,sizeof s.launcher_query,"Card table");
+    assert(zell_desktop_launcher_station(&s,0)==ZELL_CARD_TABLE);
+    snprintf(s.launcher_query,sizeof s.launcher_query,"Solitaire");
+    assert(zell_desktop_launcher_station(&s,0)==ZELL_CARD_TABLE);
+}
 /* The potted plant opens Plant Grower: an object station drawn over the room. */
 static void test_potted_plant(void){
     zell_scene s;
@@ -1606,7 +1675,7 @@ static void test_pool_table(void){
     /* Clicks: felt and apron open it; the setup screen above keeps its own;
      * the pinball beside it and the floor do not. */
     static const struct { float x,y; int want; } clicks[]={
-        {1200.f,370.f,ZELL_POOL_TABLE},{1100.f,500.f,ZELL_POOL_TABLE},{1180.f,305.f,ZELL_ARCADE_SETUP},
+        {1200.f,370.f,ZELL_POOL_TABLE},{1100.f,500.f,ZELL_POOL_TABLE},{1180.f,332.f,ZELL_POOL_TABLE},{1180.f,305.f,-1},
         {1330.f,520.f,-1},{1180.f,640.f,-1}};
     for(size_t i=0;i<sizeof clicks/sizeof *clicks;i++){
         place_room(&s,5,768.f,700.f);
@@ -1635,21 +1704,32 @@ static void test_arcade_setup(void){
     s.room=5;
     assert(strcmp(zell_stations[ZELL_ARCADE_SETUP].name,"Arcade setup")==0);
     assert(zell_desktop_actions(ZELL_ARCADE_SETUP)==1);
-    /* The screen stays clear of the cabinets, the chess table and the stairs. */
+    /* The screen hangs on the wall left of the left cabinet, clear of the
+     * plant and every cabinet, and stays readable. */
     {
         zell_rect screen={ZELL_ARCADE_SETUP_X,ZELL_ARCADE_SETUP_Y,ZELL_ARCADE_SETUP_W,ZELL_ARCADE_SETUP_H};
-        assert(screen.x>913+160&&screen.y+screen.h<380);
+        zell_rect left=zell_arcade_body(ZELL_LANDER_ARCADE);
+        assert(screen.x+screen.w<=left.x&&screen.y+screen.h<380&&screen.w>=58&&screen.h>=40);
+        const int cabinets[3]={ZELL_LANDER_ARCADE,ZELL_PUZZLLM_ARCADE,ZELL_TANKS_ARCADE};
+        for(int i=0;i<3;i++){
+            zell_rect b=zell_arcade_body(cabinets[i]);
+            assert(screen.x+screen.w<=b.x||screen.x>=b.x+b.w||screen.y+screen.h<=b.y||screen.y>=b.y+b.h);
+        }
+        for(int y=screen.y;y<screen.y+screen.h;y++)for(int x=screen.x;x<screen.x+screen.w;x++)
+            assert(!zell_plant_hit(x,y)&&!zell_pool_table_hit(x,y));
     }
     /* Its floor point is open, his own, and not the right cabinet's. */
     assert(!zell_desktop_blocked(&s,px,py));
     assert(zell_desktop_near(&s)==ZELL_ARCADE_SETUP);
     place_room(&s,5,993.f,400.f);
     assert(zell_desktop_near(&s)==ZELL_TANKS_ARCADE);
+    /* It is not the plant's point, and the plant's blocker leaves it open. */
+    assert(!zell_desktop_blocked(&s,px,py)&&(px<368.f||px>448.f||py>414.f));
     place_room(&s,5,768.f,(float)ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y);
     {
-        zell_controls right={.move_x=1},up={.move_y=-1};
-        for(int i=0;i<400&&s.x<px;i++)zell_scene_tick(&s,&right);
+        zell_controls left={.move_x=-1},up={.move_y=-1};
         for(int i=0;i<400&&s.y>py;i++)zell_scene_tick(&s,&up);
+        for(int i=0;i<400&&s.x>px;i++)zell_scene_tick(&s,&left);
         assert(fabsf(s.x-px)<12.f&&fabsf(s.y-py)<12.f);
     }
     assert(zell_desktop_near(&s)==ZELL_ARCADE_SETUP);
@@ -1823,7 +1903,7 @@ static void test_four_rooms(void){
     const int hatches[4]={ZELL_GAME_HATCH,ZELL_THEATER_HATCH,ZELL_MEDITATION_HATCH,ZELL_LIBRARY_HATCH};
     const float xs[4]={.30f,.46f,.62f,.78f};
     /* The meditation room adds the Bonsai computer desk to its three. */
-    const int expect_blocks[4]={21,3,4,3};
+    const int expect_blocks[4]={22,3,4,3};
     const float floors[4]={380.f,735.f,400.f,400.f};
     float sx,sy,wx,wy;
     assert(ZELL_ART_GAME_ROOM==ZELL_ART_WORKSHOP_STOOL+1);
@@ -4824,6 +4904,7 @@ int main(void) {
     test_arcade_screens();
     test_pool_table();
     test_potted_plant();
+    test_card_table();
     test_meditation_bonsai_computer();
     test_game_room();
     test_fleet_board();

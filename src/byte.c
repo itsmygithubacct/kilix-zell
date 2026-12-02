@@ -40,7 +40,7 @@ const zell_byte_place zell_d3_places[ZELL_D3_PLACES]={
  {"lander-cabinet",ZELL_LANDER_ARCADE,547.f,445.f},
  {"puzzllm-cabinet",ZELL_PUZZLLM_ARCADE,768.f,445.f},
  {"tanks-cabinet",ZELL_TANKS_ARCADE,993.f,445.f},
- {"arcade-setup",ZELL_ARCADE_SETUP,1000.f,560.f},
+ {"arcade-setup",ZELL_ARCADE_SETUP,470.f,505.f},
  {"chess-table",ZELL_CHESS_STOOL,540.f,660.f},
  {"pool-table",-1,1150.f,600.f},
  {"pinball",-1,1290.f,690.f},

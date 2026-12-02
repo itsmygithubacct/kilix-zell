@@ -31,9 +31,9 @@ arcade cabinets on the back wall play Terminal Lander (left), PuzzLLM
 (middle) and Bashed Earth (right) by default; press Enter in front of one or
 click it. Catalog games open through `kilix games play` in a new tab.
 
-The small **Arcade setup** screen on the wall right of the cabinets, under the
-pool lamp, chooses what each cabinet plays. Stand at the pool table's west end
-and press Enter, or click the screen. Pick a cabinet, then any game that is on
+The small **Arcade setup** screen on the wall left of the cabinets, between
+the porthole and the copper pipe above the bookshelf, chooses what each
+cabinet plays. Stand on the floor in front of the bookshelf and press Enter, or click the screen. Pick a cabinet, then any game that is on
 in `kilix games list`, or PuzzLLM; *Restore the default games* undoes it. The
 choice is saved as `arcade-cabinets.json` in the Zell state directory, and the
 room's labels read the titles from `arcade-cabinets.txt` beside it when you
@@ -60,6 +60,16 @@ With none of these, the station window says how to set `ZELL_BILLIARDS`.
 The **potted plant** against the pillar right of the bookshelf opens Plant
 Grower (`kilix games play pleb-plant-grower`) in a new tab. Stand on the floor
 to its right, by the left cabinet, and press Enter, or click it.
+
+The **card table** on the open floor in front of the pool table plays card
+games: stand on its west side and press Enter, or click it, then pick a game
+(Kilix Solitaire for now, `kilix games play solitaire`) or *Never mind*. The
+list is `CARD_GAMES` in `tools/desktop.py`.
+
+The plant and the card table use painted props from `assets/v0.1.2/props/`
+(`potted-plant.png`, `potted-plant-sway.png`, compiled to 90x120, and
+`card-table.png`, 128x112) when they are there; a missing PNG compiles to an
+empty marker and Zell draws a simple stand-in instead.
 
 ## Start
 

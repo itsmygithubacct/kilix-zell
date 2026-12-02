@@ -70,7 +70,15 @@ SHEETS = (
     # cabinets' glass (80-100 px wide) at the room's own scale. ARCADE_GAMES
     # fixes the order, which src/desktop.c's arcade_art_ids repeats.
     ('arcade', [84] * 20),
+    # Painted Game Room props, each optional: the potted plant and its sway
+    # frame (192x256 sources at 120, so 90x120) and the card table (256x224
+    # at 112, so 128x112). A missing PNG compiles to a 1x1 clear marker and
+    # Zell draws its own primitive stand-in.
+    ('props', [120, 120, 112]),
 )
+
+PROP_ASSETS = Path(os.environ.get('ZELL_PROP_ART_DIR') or ROOT / 'assets/v0.1.2/props')
+PROPS = ('potted-plant', 'potted-plant-sway', 'card-table')
 
 # Placeholders for development may come from another directory; the build
 # uses the committed set.
@@ -276,7 +284,16 @@ def load_images():
     images.extend(staff_rows('gamer.png'))
     images.extend(portrait(name) for name in PORTRAITS)
     images.extend(arcade_screen(name) for name in ARCADE_GAMES)
+    images.extend(prop(name) for name in PROPS)
     return images
+
+
+def prop(name):
+    """A painted prop, or the 1x1 clear marker when it is not there yet."""
+    path = PROP_ASSETS / (name + '.png')
+    if not path.exists():
+        return Image.new('RGBA', (1, 1), (0, 0, 0, 0))
+    return Image.open(path).convert('RGBA')
 
 
 def arcade_screen(name):
@@ -524,6 +541,9 @@ def main():
         compiled_width = max(1, round(images[index].width * heights[index] / images[index].height))
         if compiled_width != CAVE_HATCH_WIDTH:
             raise ValueError('room hatch width %d != %d' % (compiled_width, CAVE_HATCH_WIDTH))
+    for index in sheets['props']:
+        if images[index].size == (1, 1):
+            heights[index] = None
     compiled = [premultiplied_pixels(im, height) for im, height in zip(images, heights)]
     # Zell draws each frame from its bottom edge. Give the painted stone
     # rim the same margin in both poses, keeping the entire raised lid.

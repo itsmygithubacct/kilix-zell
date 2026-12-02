@@ -4,6 +4,9 @@
 
 These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 
+- The Game Room has a card table for card games, starting with Kilix
+  Solitaire, and the potted plant uses its painted art.
+- The Arcade setup screen moved to the wall left of the arcade cabinets.
 - The Game Room has a potted plant whose leaves sway; it opens Plant Grower.
 - The Game Room's pool table is a station that opens Kilix Billiards in a new
   tab, from `$ZELL_BILLIARDS`, `PATH` or the default checkout.
@@ -27,7 +30,7 @@ These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 - Play Terminal Lander from the Game Room's left arcade cabinet and Bashed Earth from its right one, through Kilix's pinned builds.
 - Dialogue portraits: Byte, d3, every staff member and Kilix now speak beside a framed portrait in their menus, talk panels, station windows, the wizard's answers and the NPC speech bubbles. Small windows drop the portrait and keep the text.
 - Meet d3, an extreme gamer who wanders the Game Room (Byte's NPC code, now shared by both). Press Enter beside him to talk, or to play Kilix Pong against a d3 decision model you pick (d3:2b recommended). The match opens in a Kilix tab, its result is recorded with `kilix-npc-llm scores record`, and d3 reacts to it the next time you are in the room. A cabinet set to Kilix Pong offers the same match. Needs a kilix-pong with the d3 player via `ZELL_PONG`; `ZELL_D3=off` removes him.
-- Choose what each Game Room arcade cabinet plays at the new Arcade setup screen on the wall right of the cabinets: any game that is on in `kilix games list`, or PuzzLLM, with Restore the default games. The cabinets launch and label the chosen game; without a saved choice they keep Terminal Lander, PuzzLLM and Bashed Earth.
+- Choose what each Game Room arcade cabinet plays at the new Arcade setup screen on the wall left of the cabinets: any game that is on in `kilix games list`, or PuzzLLM, with Restore the default games. The cabinets launch and label the chosen game; without a saved choice they keep Terminal Lander, PuzzLLM and Bashed Earth.
 - Walk around the Game Room's furniture. Collision now follows each piece's footprint, so the floor behind the chess table and the stool, and around the pool table, is open. Each piece covers Kilix only where it stands nearer than his feet, so a leg in front of him hides his side while the table behind him stays under him.
 - Use Bonsai Image Generation from the desk computer in the Meditation room, in front of its right bench. Enter beside it, or a click on it, opens the Bonsai Image composer in a new tab. If the Bonsai programs are missing, Zell runs `kilix bonsai --install-only` first. The desk covers Kilix when he walks behind it.
 

@@ -412,6 +412,16 @@ static void desktop_arcade_screen(const zell_scene *s,sr_canvas *c,int cx,int cy
  * circles and ellipses only, which every renderer draws. */
 static void desktop_plant(const zell_scene *s,sr_canvas *c,int cx,int cy,bool lit){
  float x=(float)(ZELL_PLANT_X-cx),y=(float)(ZELL_PLANT_FOOT-cy);
+ /* The painted monstera when it is compiled: two frames, a breath apart. */
+ const zell_art *art=zell_prop_art(sinf((float)s->flame_tick*.045f)>0.f?ZELL_ART_PLANT_SWAY:ZELL_ART_PLANT);
+ if(!art)art=zell_prop_art(ZELL_ART_PLANT);
+ if(art){
+  sr_fill_ellipse(c,x+3,y,30,6,0x1a0f08u,.4f);
+  if(lit)sr_fill_ellipse(c,x,y-62,44,44,0xffc860u,.12f);
+  sr_canvas src;sr_canvas_wrap(&src,art->pixels,art->width,art->height);
+  sr_blit_scaled(c,&src,(int)x-art->width/2,(int)y-art->height+art->height/32,art->width,art->height,1);
+  return;
+ }
  sr_fill_ellipse(c,x+3,y,30,7,0x1a0f08u,.45f);
  sr_fill_ellipse(c,x,y-62,44,44,0xffc860u,lit?.16f:.07f);
  /* The tub tapers a pixel a row from rim to foot. */
@@ -450,12 +460,46 @@ static void desktop_plant(const zell_scene *s,sr_canvas *c,int cx,int cy,bool li
   sr_fill_rect(c,lx-leaves[i].rx*.7f,ly,leaves[i].rx*1.4f,1,0x9fd06cu,.35f);
  }
 }
+/* The Game Room's card table: the painted prop when compiled, otherwise a
+ * round wooden table with a green felt top and brass rim, a fanned hand and
+ * a deck on it, on one pedestal. */
+static void desktop_card_table(sr_canvas *c,int cx,int cy,bool lit){
+ float x=(float)(ZELL_CARD_TABLE_X-cx),y=(float)(ZELL_CARD_TABLE_FOOT-cy);
+ sr_fill_ellipse(c,x+4,y,44,9,0x1a0f08u,.45f);
+ if(lit)sr_fill_ellipse(c,x,y-50,70,46,0xffc860u,.12f);
+ const zell_art *art=zell_prop_art(ZELL_ART_CARD_TABLE);
+ if(art){
+  sr_canvas src;sr_canvas_wrap(&src,art->pixels,art->width,art->height);
+  sr_blit_scaled(c,&src,(int)x-art->width/2,(int)y-art->height+art->height/28,art->width,art->height,1);
+  return;
+ }
+ /* Pedestal and its foot. */
+ sr_fill_ellipse(c,x,y-4,30,7,0x5a3018u,1);sr_fill_ellipse(c,x,y-6,26,5,0x7a4422u,1);
+ sr_fill_rect(c,x-8,y-56,16,50,0x6e3c1fu,1);sr_fill_rect(c,x-8,y-56,4,50,0x8e5428u,.8f);
+ sr_fill_rect(c,x-11,y-30,22,4,0xc48a2eu,1);sr_fill_rect(c,x-11,y-30,22,1,0xf6cc72u,.85f);
+ /* Apron, brass rim and felt. */
+ sr_fill_ellipse(c,x,y-58,56,22,0x5a3018u,1);
+ sr_fill_ellipse(c,x,y-62,56,22,0xb07a28u,1);
+ sr_fill_ellipse(c,x,y-63,53,20,0xe2b45au,.35f);
+ sr_fill_ellipse(c,x,y-63,50,18,0x1f5a36u,1);
+ sr_fill_ellipse(c,x-10,y-67,30,9,0x2f7a4au,.45f);
+ /* The deck, a few cards thick, and a fanned hand. */
+ for(int k=0;k<4;k++)sr_fill_rect(c,x+18,y-72-(float)k,14,19,k==3?0xf4efe2u:0xcfc6b0u,1);
+ sr_fill_rect(c,x+20,y-73,10,15,0x9c2a2au,1);sr_stroke_rect(c,x+21,y-72,8,13,1,0xe6c27au,.8f);
+ for(int k=0;k<5;k++){
+  float fx=x-30+(float)k*7,fy=y-70+(float)(k==2?-3:k==1||k==3?-2:0);
+  sr_fill_rect(c,fx+1,fy+1,12,17,0x000000u,.25f);
+  sr_fill_rect(c,fx,fy,12,17,0xfaf6ea,1);sr_stroke_rect(c,fx,fy,12,17,1,0x8a7a5au,.8f);
+  sr_fill_rect(c,fx+2,fy+2,3,4,k%2?0xc0262eu:0x18181cu,1);
+ }
+}
 static bool desktop_npc_shown(const zell_scene *s,const zell_byte *b);
 static void desktop_npc(const zell_scene *s,const zell_byte *b,sr_canvas *c,int cx,int cy);
 static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool front){
  int near=zell_desktop_near(s);
  /* The plant stands at the wall: behind him unless he is behind it. */
  if(s->room==5&&(s->y<(float)ZELL_PLANT_FOOT)==front)desktop_plant(s,c,cx,cy,near==ZELL_POTTED_PLANT);
+ if(s->room==5&&(s->y<(float)ZELL_CARD_TABLE_FOOT)==front)desktop_card_table(c,cx,cy,near==ZELL_CARD_TABLE);
  /* The Game Room's cabinets play their games' attract screens. */
  if(!front&&s->room==5){
   static const int cabinets[ZELL_ARCADES]={ZELL_LANDER_ARCADE,ZELL_PUZZLLM_ARCADE,ZELL_TANKS_ARCADE};
@@ -477,10 +521,13 @@ static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
   }
   /* The stool and cabinet are painted in the room. Mark them only when near:
    * the glow on the floor under him, the labels over the furniture. */
-  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_POOL_TABLE||i==ZELL_POTTED_PLANT){
+  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_POOL_TABLE||i==ZELL_POTTED_PLANT||i==ZELL_CARD_TABLE){
    if(!zell_desktop_station_visible(s,i)||i!=near||s->seat_ticks>0)continue;
    int x=(int)(zell_stations[i].x*ZELL_WORLD_W)-cx,y=(int)(zell_stations[i].y*ZELL_WORLD_H)-cy;
    if(!front)sr_fill_ellipse(c,(float)x,(float)y,40,6,0x80e5c4u,.65f);
+   else if(i==ZELL_CARD_TABLE){
+    desktop_label(c,ZELL_CARD_TABLE_X-cx,ZELL_CARD_TABLE_FOOT-cy-140,"Card games",0xb9f8dbu);desktop_label(c,ZELL_CARD_TABLE_X-cx,ZELL_CARD_TABLE_FOOT-cy-115,"Enter: play",0xa8f3d5u);
+   }
    else if(i==ZELL_POTTED_PLANT){
     desktop_label(c,ZELL_PLANT_X-cx,ZELL_PLANT_FOOT-cy-158,"Plant Grower",0xb9f8dbu);desktop_label(c,ZELL_PLANT_X-cx,ZELL_PLANT_FOOT-cy-133,"Enter: play",0xa8f3d5u);
    }

@@ -10,7 +10,7 @@
 #define ZELL_ROOM_VITALS_H 38
 #define ZELL_ROOM_HUD_BOTTOM (ZELL_ROOM_VITALS_Y + ZELL_ROOM_VITALS_H)
 #define ZELL_ROOM_STATUS_STRIP 30
-#define ZELL_STATIONS 66
+#define ZELL_STATIONS 67
 /* The Command Center computer that zooms into a usage browser. */
 #define ZELL_MANA_CONSOLE 48
 #define ZELL_WORKSHOP_COMPUTER 49
@@ -43,9 +43,11 @@
 #define ZELL_BONSAI_COMPUTER 62
 #define ZELL_BONSAI_DESK_X 1280
 #define ZELL_BONSAI_DESK_FOOT 700
-/* The Game Room's small wall screen right of the cabinets' arches, under the
- * pool lamp. Its station point is the open floor at the pool table's west
- * end; the screen rect is its click target. */
+/* The Game Room's small wall screen left of the cabinets, between the
+ * porthole and the copper pipe, over the top of the bookshelf's ivy and
+ * below the HUD band. Its station point is the floor at the bookshelf's
+ * east end, clear of the chess pieces and the plant; the screen rect is its
+ * click target. */
 #define ZELL_ARCADE_SETUP 63
 /* The Game Room's pool table, painted in the room: Kilix Billiards. Its point
  * is the open floor south of the front rail; the table top and apron are its
@@ -59,9 +61,16 @@ bool zell_pool_table_hit(int x,int y);
 #define ZELL_PLANT_X 420
 #define ZELL_PLANT_FOOT 404
 bool zell_plant_hit(int x,int y);
-#define ZELL_ARCADE_SETUP_X 1134
-#define ZELL_ARCADE_SETUP_Y 282
-#define ZELL_ARCADE_SETUP_W 92
+/* The Game Room's card table on the open floor right of centre, in front of
+ * the pool table: card games, Solitaire first. Centred on CARD_TABLE_X with
+ * its foot on CARD_TABLE_FOOT; its point is the floor west of it. */
+#define ZELL_CARD_TABLE 66
+#define ZELL_CARD_TABLE_X 1060
+#define ZELL_CARD_TABLE_FOOT 712
+bool zell_card_table_hit(int x,int y);
+#define ZELL_ARCADE_SETUP_X 296
+#define ZELL_ARCADE_SETUP_Y 104
+#define ZELL_ARCADE_SETUP_W 60
 #define ZELL_ARCADE_SETUP_H 48
 /* The Command Center's controller and four worker screens. */
 #define ZELL_COMMAND_SCREEN_FIRST 15

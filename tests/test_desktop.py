@@ -296,6 +296,44 @@ class OpenTabEnvironment(unittest.TestCase):
         command=run.call_args.args[0]
         self.assertEqual(command[command.index('--')+1],sys.executable)
 
+class CardTable(unittest.TestCase):
+    def setUp(self):
+        printing=patch('builtins.print');printing.start();self.addCleanup(printing.stop)
+    def test_menu_lists_card_games_then_never_mind(self):
+        shown=[]
+        def choose(title,entries):
+            shown.append((title,entries));return entries[0][1]
+        calls=[]
+        def run(argv,**kw):
+            calls.append(argv);return subprocess.CompletedProcess(argv,0,'','')
+        with patch.object(d,'choose',side_effect=choose),patch.object(d.subprocess,'run',side_effect=run),\
+             patch.object(d,'open_tab',return_value=0) as tab:
+            self.assertEqual(d.desktop(d.CARD_TABLE,0),0)
+        self.assertEqual(shown,[('Card games',[('Kilix Solitaire','solitaire'),('Never mind',None)])])
+        self.assertEqual(calls,[['kilix','games','play','solitaire','--setup-only']])
+        tab.assert_called_once_with(['kilix','games','play','solitaire'],title='Kilix Solitaire')
+    def test_more_games_and_never_mind(self):
+        with patch.object(d,'CARD_GAMES',(('solitaire','Kilix Solitaire'),('hearts','Hearts'))),\
+             patch.object(d,'choose',return_value='hearts'),patch.object(d,'kilix_game',return_value=0) as play:
+            self.assertEqual(d.card_table(),0)
+        play.assert_called_once_with('hearts','Hearts')
+        with patch.object(d,'choose',return_value=None),patch.object(d,'kilix_game') as play:
+            self.assertEqual(d.card_table(),0)
+        play.assert_not_called()
+
+
+class PropArt(unittest.TestCase):
+    """Painted props are optional: a missing PNG compiles to the 1x1 marker."""
+    def test_missing_prop_is_a_clear_marker(self):
+        spec=importlib.util.spec_from_file_location('compile_desktop',Path(__file__).resolve().parents[1]/'tools/compile_desktop.py')
+        with tempfile.TemporaryDirectory() as empty,patch.dict(os.environ,{'ZELL_PROP_ART_DIR':empty}):
+            compiler=importlib.util.module_from_spec(spec);spec.loader.exec_module(compiler)
+            marker=compiler.prop('card-table')
+            self.assertEqual(marker.size,(1,1));self.assertEqual(marker.getpixel((0,0))[3],0)
+            self.assertEqual(compiler.premultiplied_pixels(marker,None),((1,1),bytes(4)))
+        self.assertEqual(compiler.PROPS,('potted-plant','potted-plant-sway','card-table'))
+        self.assertEqual(dict(compiler.SHEETS)['props'],[120,120,112])
+
 class PottedPlant(unittest.TestCase):
     def test_plant_opens_plant_grower(self):
         calls=[]

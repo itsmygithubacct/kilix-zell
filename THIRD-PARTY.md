@@ -139,3 +139,19 @@ copied logos, characters, interfaces or trade dress. No third-party game
 artwork was copied into these assets. Pillow converted and resized the
 generated images to opaque 320×240 RGB PNGs and assembled the labeled
 `contact-sheet.png`; the individual monitor images contain no text.
+
+## Zell 0.1.2 Game Room potted plant artwork
+
+The plant in `assets/v0.1.2/props/` was generated with the built-in image
+generation tool using Zell's existing Game Room background as a style
+reference. Pillow prepared the transparent sprite and applied the idle sway
+to its foliage while keeping the tub pixels identical. The exact generation
+prompts are in `assets/v0.1.2/props/prompts.json`.
+
+## Zell 0.1.2 Game Room card table artwork
+
+`assets/v0.1.2/props/card-table.png` was generated with the built-in image
+generation tool using Zell's existing Game Room background as a style
+reference. Pillow prepared the transparent sprite. The cards use generic
+suit pips and original card backs. The exact prompt is recorded in
+`assets/v0.1.2/props/prompts.json`.

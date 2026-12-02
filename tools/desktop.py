@@ -727,6 +727,20 @@ def kilix_game(game,label):
     return 0
 
 
+# The Game Room's card table plays any of these catalog card games.
+CARD_TABLE=66
+CARD_GAMES=(('solitaire','Kilix Solitaire'),)
+
+
+def card_table():
+    """The card table's menu: each card game, then Never mind."""
+    entries=[(title,game) for game,title in CARD_GAMES]
+    entries.append(('Never mind',None))
+    game=choose('Card games',entries)
+    if game is None:return 0
+    return kilix_game(game,dict(CARD_GAMES)[game])
+
+
 # The Game Room's pool table. Kilix Billiards is not in the `kilix games`
 # catalog, so it runs from a local build.
 POOL_TABLE=64
@@ -820,6 +834,7 @@ def desktop(station,action):
         if station==cabinet:return arcade_play(slot)
     if station==ARCADE_SETUP:return arcade_setup()
     if station==POOL_TABLE:return billiards()
+    if station==CARD_TABLE:return card_table()
     if station==46:return zell_agents.switch(ui)
     if station==47:return zell_agents.updates(ui)
     if station in zell_os.STATIONS:return zell_os.hub(ui,zell_os.STATIONS[station],action)

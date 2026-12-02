@@ -37,9 +37,15 @@ enum {
  ZELL_ART_PORTRAIT=ZELL_ART_GAMER+20,
  /* Arcade attract screens, 112x84, in arcade_art_ids order. */
  ZELL_ART_ARCADE=ZELL_ART_PORTRAIT+22,
- ZELL_ART_COUNT=ZELL_ART_ARCADE+20
+ /* Optional painted props; 1x1 when the PNG was missing (see zell_prop_art). */
+ ZELL_ART_PROPS=ZELL_ART_ARCADE+20,
+ ZELL_ART_PLANT=ZELL_ART_PROPS,ZELL_ART_PLANT_SWAY,ZELL_ART_CARD_TABLE,
+ ZELL_ART_COUNT=ZELL_ART_PROPS+3
 };
 /* Premultiplied ARGB, already filtered to the fixed world display size. */
 typedef struct { int width, height; uint32_t *pixels; } zell_art;
 const zell_art *zell_art_get(int id);
+/* A painted prop's art, or NULL when it compiled to the 1x1 marker and a
+ * primitive stand-in is drawn instead. */
+const zell_art *zell_prop_art(int id);
 #endif
