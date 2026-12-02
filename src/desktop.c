@@ -10,6 +10,7 @@
 #include "command_term.h"
 #include "runtime.h"
 #include "desktop_assets.h"
+#include "desktop_art/fishtank.h"
 /* The live tiles share their edges inside one full-width bronze frame. */
 enum { WALL_SIDE_RIM=21, WALL_COL=(ZELL_WORLD_W-2*WALL_SIDE_RIM)/3,
        WALL_WEST_CENTER=WALL_SIDE_RIM+WALL_COL/2, WALL_EAST_CENTER=ZELL_WORLD_W-WALL_WEST_CENTER,
@@ -98,7 +99,9 @@ const zell_station zell_stations[ZELL_STATIONS]={
  {"Potted plant","Grow a plant in Plant Grower",478.f/ZELL_WORLD_W,428.f/ZELL_WORLD_H,-1},
  /* Drawn over the room; its point is the floor west of it, so he does not
   * hide it. */
- {"Card table","Play card games",968.f/ZELL_WORLD_W,700.f/ZELL_WORLD_H,-1}
+ {"Card table","Play card games",968.f/ZELL_WORLD_W,700.f/ZELL_WORLD_H,-1},
+ /* Drawn over the room; its point is the floor in front of the stand. */
+ {"Fish tank","Watch the fish in Kilix Fishtank",660.f/ZELL_WORLD_W,640.f/ZELL_WORLD_H,-1}
 };
 static const char *const actions[ZELL_STATIONS][17]={
  {"Ask the wizard","First-run tour of Zell",NULL},
@@ -139,7 +142,8 @@ static const char *const actions[ZELL_STATIONS][17]={
  [ZELL_ARCADE_SETUP]={"Choose each cabinet's game",NULL},
  [ZELL_POOL_TABLE]={"Play Kilix Billiards",NULL},
  [ZELL_POTTED_PLANT]={"Grow a plant (Plant Grower)",NULL},
- [ZELL_CARD_TABLE]={"Play a card game (Solitaire)",NULL}
+ [ZELL_CARD_TABLE]={"Play a card game (Solitaire)",NULL},
+ [ZELL_FISH_TANK]={"Watch the fish (Kilix Fishtank)",NULL}
 };
 static const char *action_text(int station,int index);
 int zell_desktop_actions(int station){int n=0;
@@ -165,6 +169,40 @@ bool zell_plant_hit(int x,int y){
 bool zell_card_table_hit(int x,int y){
  return x>=ZELL_CARD_TABLE_X-60&&x<ZELL_CARD_TABLE_X+60&&y>=ZELL_CARD_TABLE_FOOT-100&&y<ZELL_CARD_TABLE_FOOT+4;
 }
+/* The painted tank's opaque part: glass, lid and stand. */
+bool zell_fish_tank_hit(int x,int y){
+ return x>=ZELL_FISH_TANK_X-68&&x<ZELL_FISH_TANK_X+68&&y>=ZELL_FISH_TANK_FOOT-124&&y<ZELL_FISH_TANK_FOOT+2;
+}
+zell_rect zell_fish_water(void){
+ /* The tank is drawn at ZELL_FISH_TANK_H/ZELL_FISHTANK_SRC_H of its source,
+  * its foot a 32nd of its height above the image's bottom edge. */
+ float k=(float)ZELL_FISH_TANK_H/(float)ZELL_FISHTANK_SRC_H;
+ float left=(float)(ZELL_FISH_TANK_X-ZELL_FISH_TANK_W/2),top=(float)(ZELL_FISH_TANK_FOOT-ZELL_FISH_TANK_H+ZELL_FISH_TANK_H/32);
+ int x0=(int)ceilf(left+(float)ZELL_FISHTANK_SWIM_X*k),y0=(int)ceilf(top+(float)ZELL_FISHTANK_SWIM_Y*k);
+ int x1=(int)floorf(left+(float)(ZELL_FISHTANK_SWIM_X+ZELL_FISHTANK_SWIM_W)*k),y1=(int)floorf(top+(float)(ZELL_FISHTANK_SWIM_Y+ZELL_FISHTANK_SWIM_H)*k);
+ return (zell_rect){x0,y0,x1-x0,y1-y0};
+}
+zell_fish zell_fish_at(int i,unsigned tick){
+ static const struct { float speed,phase,level,drift,bob; } fish[ZELL_FISH_COUNT]={
+  {.16f,0.f,.30f,.0170f,2.f},{.23f,31.f,.62f,.0130f,2.5f},{.12f,17.f,.12f,.0210f,1.5f},
+  {.19f,53.f,.80f,.0110f,2.f},{.27f,9.f,.46f,.0150f,3.f},{.09f,44.f,.92f,.0190f,1.f}};
+ zell_fish f={0,0,true,0};
+ if(i<0||i>=ZELL_FISH_COUNT)return f;
+ zell_rect w=zell_fish_water();
+ float range=(float)(w.w-ZELL_FISH_W),depth=(float)(w.h-ZELL_FISH_H);
+ if(range<1.f)range=1.f;
+ if(depth<0.f)depth=0.f;
+ /* Back and forth: a triangle wave over the width, turning at the glass. */
+ float u=fmodf((float)(tick%100000u)*fish[i].speed+fish[i].phase,2.f*range);
+ f.right=u<range;
+ f.x=(float)w.x+(f.right?u:2.f*range-u);
+ float y=depth*fish[i].level+fish[i].bob*sinf((float)(tick%100000u)*fish[i].drift+(float)i*1.7f);
+ if(y<0.f)y=0.f;
+ if(y>depth)y=depth;
+ f.y=(float)w.y+y;
+ f.frame=(int)((tick/9u+(unsigned)i)%2u);
+ return f;
+}
 const zell_art *zell_prop_art(int id){
  if(id<ZELL_ART_PROPS||id>=ZELL_ART_COUNT)return NULL;
  const zell_art *a=zell_art_get(id);
@@ -181,7 +219,7 @@ bool zell_desktop_station_visible(const zell_scene *s,int station){
  /* The Sentinel keeps the Vault with its keeper; the Signalman and the
   * Merchant work in the Workshop. */
  return (s->room==3&&(station==40||station==39))||(s->room==4&&(station==41||station==33||station==36||station==ZELL_WORKSHOP_COMPUTER||station==ZELL_PUZZLLM_HATCH))||
-  (s->room==5&&(station==ZELL_CHESS_STOOL||station==ZELL_ARCADE_SETUP||station==ZELL_POOL_TABLE||station==ZELL_POTTED_PLANT||station==ZELL_CARD_TABLE||zell_arcade_game(station)))||
+  (s->room==5&&(station==ZELL_CHESS_STOOL||station==ZELL_ARCADE_SETUP||station==ZELL_POOL_TABLE||station==ZELL_POTTED_PLANT||station==ZELL_CARD_TABLE||station==ZELL_FISH_TANK||zell_arcade_game(station)))||
   (s->room==7&&station==ZELL_BONSAI_COMPUTER);
 }
 static const char *const portrait_ids[ZELL_PORTRAITS]={
@@ -724,7 +762,7 @@ static void open_station(zell_scene *s,int n){
  if(n==10){s->voice_on=!s->voice_on;s->voice_changed=true;s->mode=ZELL_MODE_WALK;}
  else if(n==44){s->dictation_on=!s->dictation_on;s->dictation_changed=true;s->mode=ZELL_MODE_WALK;}
  else if(n==ZELL_FLOOR_PANEL){s->mode=ZELL_MODE_WALK;s->desktop_launch=false;}
- else {s->mode=ZELL_MODE_DESK;if(n==12||(n>=15&&n<=31)||(n>=45&&n<=47)||n==ZELL_COMMAND_COMPUTER||n==ZELL_PUZZLLM_HATCH||zell_arcade_game(n)||n==ZELL_BONSAI_COMPUTER||n==ZELL_ARCADE_SETUP||n==ZELL_POOL_TABLE||n==ZELL_POTTED_PLANT||n==ZELL_CARD_TABLE)s->desktop_launch=true;}}
+ else {s->mode=ZELL_MODE_DESK;if(n==12||(n>=15&&n<=31)||(n>=45&&n<=47)||n==ZELL_COMMAND_COMPUTER||n==ZELL_PUZZLLM_HATCH||zell_arcade_game(n)||n==ZELL_BONSAI_COMPUTER||n==ZELL_ARCADE_SETUP||n==ZELL_POOL_TABLE||n==ZELL_POTTED_PLANT||n==ZELL_CARD_TABLE||n==ZELL_FISH_TANK)s->desktop_launch=true;}}
 #include "desktop_collide.inc"
 int zell_desktop_tick(zell_scene *s,const zell_controls *c){
  if(!s->desktop)return 0;
@@ -794,7 +832,7 @@ int zell_desktop_tick(zell_scene *s,const zell_controls *c){
      if(zell_desktop_blocked(s,s->x,s->y)||zell_byte_blocks_kilix(s,oldx,oldy,s->x,s->y)){s->x=oldx;s->y=oldy;}
     }
     for(int i=0;i<ZELL_STATIONS;i++){
-     if(!zell_desktop_station_visible(s,i)||i==28||i==ZELL_WORKSHOP_COMPUTER||i==ZELL_PUZZLLM_HATCH||i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_ARCADE_SETUP||i==ZELL_POOL_TABLE||i==ZELL_POTTED_PLANT||i==ZELL_CARD_TABLE)continue;
+     if(!zell_desktop_station_visible(s,i)||i==28||i==ZELL_WORKSHOP_COMPUTER||i==ZELL_PUZZLLM_HATCH||i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_ARCADE_SETUP||i==ZELL_POOL_TABLE||i==ZELL_POTTED_PLANT||i==ZELL_CARD_TABLE||i==ZELL_FISH_TANK)continue;
      /* The wall and floor panels already contributed their rectangles.
       * Only the Command Center staff need a separate body check. */
      if(s->room==1&&(i<29||i>31))continue;
@@ -1152,6 +1190,7 @@ bool zell_desktop_click(zell_scene *s){
   if(station<0&&zell_pool_table_hit(ix,iy))station=ZELL_POOL_TABLE;
   if(station<0&&zell_plant_hit(ix,iy))station=ZELL_POTTED_PLANT;
   if(station<0&&zell_card_table_hit(ix,iy))station=ZELL_CARD_TABLE;
+  if(station<0&&zell_fish_tank_hit(ix,iy))station=ZELL_FISH_TANK;
   if(station>=0){s->mouse_click=false;open_station(s,station);return true;}
  }
  if(s->room==7){
@@ -1178,6 +1217,25 @@ bool zell_desktop_click(zell_scene *s){
   return true;
  }
  return false;
+}
+bool zell_terminal_pointer(zell_scene *s,unsigned buttons,int x,int y,bool release){
+ if(!s->desktop||s->mode!=ZELL_MODE_SERVICE||s->service_phase!=5||!s->terminal_game||s->terminal_minimized||s->terminal_width<=0)return false;
+ zell_terminal_layout l;zell_terminal_layout_for(s,s->width,s->height,&l);
+ if(!rect_holds(&l.image,x,y))return false;
+ int col=(x-l.image.x)/8+1,row=(y-l.image.y)/16+1;
+ /* SGR's button: 0-2 and wheel 64/65, motion +32; extra buttons are not sent. */
+ if(buttons&128u)return true;
+ size_t at=strlen(s->terminal_mouse);
+ int n=snprintf(s->terminal_mouse+at,sizeof s->terminal_mouse-at,"\033_zm;%u;%d;%d;%c\033\\",buttons&(3u|32u|64u),col,row,release?'m':'M');
+ if(n<0||(size_t)n>=sizeof s->terminal_mouse-at)s->terminal_mouse[at]=0; /* full: dropped */
+ return true;
+}
+bool zell_terminal_escape(zell_scene *s,int64_t ms){
+ if(!s->terminal_game){s->terminal_esc_ms=0;return false;}
+ if(s->terminal_esc_ms&&ms-s->terminal_esc_ms>=0&&ms-s->terminal_esc_ms<ZELL_TERMINAL_ESC_MS){
+  s->terminal_esc_ms=0;s->windows[0].close_requested=true;return true;
+ }
+ s->terminal_esc_ms=ms;return false;
 }
 /* Consume one left press. True when it pressed a terminal window button. */
 bool zell_terminal_click(zell_scene *s){

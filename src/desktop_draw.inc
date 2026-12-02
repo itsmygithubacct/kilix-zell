@@ -493,6 +493,71 @@ static void desktop_card_table(sr_canvas *c,int cx,int cy,bool lit){
   sr_fill_rect(c,fx+2,fy+2,3,4,k%2?0xc0262eu:0x18181cu,1);
  }
 }
+/* The Game Room's fish tank: the painted tank and fish when compiled,
+ * otherwise a glass box of blue water and simple fish. The fish and the
+ * bubbles follow the scene clock (zell_fish_at). */
+static void desktop_fish_tank(const zell_scene *s,sr_canvas *c,int cx,int cy,bool lit){
+ float x=(float)(ZELL_FISH_TANK_X-cx),y=(float)(ZELL_FISH_TANK_FOOT-cy);
+ float left=x-(float)ZELL_FISH_TANK_W/2,top=y-(float)ZELL_FISH_TANK_H+(float)(ZELL_FISH_TANK_H/32);
+ zell_rect w=zell_fish_water();
+ float wx=(float)(w.x-cx),wy=(float)(w.y-cy);
+ sr_fill_ellipse(c,x+4,y,70,8,0x1a0f08u,.45f);
+ if(lit)sr_fill_ellipse(c,x,y-70,96,60,0x8fe8ffu,.10f);
+ const zell_art *tank=zell_prop_art(ZELL_ART_FISHTANK);
+ if(tank){
+  sr_canvas src;sr_canvas_wrap(&src,tank->pixels,tank->width,tank->height);
+  sr_blit_scaled(c,&src,(int)left,(int)top,tank->width,tank->height,1);
+ }else{
+  /* Stand, glass, water and a sand floor around the swim rect. */
+  sr_fill_rect(c,left+14,top+72,ZELL_FISH_TANK_W-28,50,0x5a3018u,1);
+  sr_fill_rect(c,left+14,top+72,ZELL_FISH_TANK_W-28,4,0xc48a2eu,1);
+  sr_fill_rect(c,left+18,top+10,ZELL_FISH_TANK_W-36,62,0x1d6f8au,1);
+  sr_fill_rect(c,left+18,top+10,ZELL_FISH_TANK_W-36,6,0x7fd6e8u,.5f);
+  sr_fill_rect(c,left+18,top+62,ZELL_FISH_TANK_W-36,10,0xd8c08au,.9f);
+  sr_stroke_rect(c,left+18,top+10,ZELL_FISH_TANK_W-36,62,2,0xbfe8f0u,.8f);
+  sr_fill_rect(c,left+14,top+6,ZELL_FISH_TANK_W-28,5,0x6e3c1fu,1);
+ }
+ unsigned tick=(unsigned)s->flame_tick;
+ /* Bubbles rise from three spots in the sand and fade at the top. */
+ for(int k=0;k<5;k++){
+  float span=(float)w.h,rise=fmodf((float)tick*.35f+(float)k*23.f,span+8.f);
+  float bx=wx+(float)(w.w*(1+(k*3)%5))/6.f+1.5f*sinf((float)tick*.08f+(float)k);
+  float by=wy+span-rise;
+  if(by<wy)continue;
+  sr_fill_circle(c,bx,by,k%2?1.2f:1.6f,0xe8fbffu,.55f);
+ }
+ static const uint32_t body[ZELL_FISH_COUNT]={0xff7a1fu,0x2f6fe0u,0xffd92eu,0x9b4fd8u,0xf2f2e6u,0x2fb8a8u};
+ static const uint32_t fin[ZELL_FISH_COUNT]={0xffffffu,0xffe04au,0xf0c020u,0xffd23au,0x202020u,0xff8a3au};
+ for(int i=0;i<ZELL_FISH_COUNT;i++){
+  zell_fish f=zell_fish_at(i,tick);
+  float fx=f.x-(float)cx,fy=f.y-(float)cy;
+  const zell_art *a=zell_prop_art(ZELL_ART_FISH+i*2+f.frame);
+  if(a){
+   sr_canvas src;sr_canvas_wrap(&src,a->pixels,a->width,a->height);
+   /* The sprites face right; a negative width mirrors them. */
+   /* The sprites face right; a fish swimming left uses its mirror, made once. */
+   static uint32_t mirrored[ZELL_FISH_COUNT*2][64*32];static bool made[ZELL_FISH_COUNT*2];
+   int id=i*2+f.frame;
+   if(!f.right&&a->width<=64&&a->height<=32){
+    if(!made[id]){
+     for(int yy=0;yy<a->height;yy++)for(int xx=0;xx<a->width;xx++)
+      mirrored[id][yy*a->width+xx]=a->pixels[(size_t)yy*(size_t)a->width+(size_t)(a->width-1-xx)];
+     made[id]=true;
+    }
+    sr_canvas_wrap(&src,mirrored[id],a->width,a->height);
+   }
+   sr_blit_scaled(c,&src,(int)fx,(int)fy,a->width,a->height,1);
+   continue;
+  }
+  /* Stand-in: an oval body, a tail that wiggles, an eye. */
+  float cxf=fx+ZELL_FISH_W*.55f,cyf=fy+ZELL_FISH_H*.5f,dir=f.right?1.f:-1.f;
+  float tail=cxf-dir*ZELL_FISH_W*.45f,wag=f.frame?1.f:-1.f;
+  sr_fill_ellipse(c,tail,cyf+wag,2.5f,3.5f,fin[i],1);
+  sr_fill_ellipse(c,cxf,cyf,ZELL_FISH_W*.36f,ZELL_FISH_H*.36f,body[i],1);
+  sr_fill_rect(c,cxf-1,cyf-ZELL_FISH_H*.3f,1.5f,ZELL_FISH_H*.6f,fin[i],.8f);
+  sr_fill_circle(c,cxf+dir*3.f,cyf-1,.9f,0x101010u,1);
+ }
+}
 static bool desktop_npc_shown(const zell_scene *s,const zell_byte *b);
 static void desktop_npc(const zell_scene *s,const zell_byte *b,sr_canvas *c,int cx,int cy);
 static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool front){
@@ -500,6 +565,7 @@ static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
  /* The plant stands at the wall: behind him unless he is behind it. */
  if(s->room==5&&(s->y<(float)ZELL_PLANT_FOOT)==front)desktop_plant(s,c,cx,cy,near==ZELL_POTTED_PLANT);
  if(s->room==5&&(s->y<(float)ZELL_CARD_TABLE_FOOT)==front)desktop_card_table(c,cx,cy,near==ZELL_CARD_TABLE);
+ if(s->room==5&&(s->y<(float)ZELL_FISH_TANK_FOOT)==front)desktop_fish_tank(s,c,cx,cy,near==ZELL_FISH_TANK);
  /* The Game Room's cabinets play their games' attract screens. */
  if(!front&&s->room==5){
   static const int cabinets[ZELL_ARCADES]={ZELL_LANDER_ARCADE,ZELL_PUZZLLM_ARCADE,ZELL_TANKS_ARCADE};
@@ -521,10 +587,13 @@ static void desktop_room(const zell_scene *s,sr_canvas *c,int cx,int cy,bool fro
   }
   /* The stool and cabinet are painted in the room. Mark them only when near:
    * the glow on the floor under him, the labels over the furniture. */
-  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_POOL_TABLE||i==ZELL_POTTED_PLANT||i==ZELL_CARD_TABLE){
+  if(i==ZELL_CHESS_STOOL||zell_arcade_game(i)||i==ZELL_BONSAI_COMPUTER||i==ZELL_POOL_TABLE||i==ZELL_POTTED_PLANT||i==ZELL_CARD_TABLE||i==ZELL_FISH_TANK){
    if(!zell_desktop_station_visible(s,i)||i!=near||s->seat_ticks>0)continue;
    int x=(int)(zell_stations[i].x*ZELL_WORLD_W)-cx,y=(int)(zell_stations[i].y*ZELL_WORLD_H)-cy;
    if(!front)sr_fill_ellipse(c,(float)x,(float)y,40,6,0x80e5c4u,.65f);
+   else if(i==ZELL_FISH_TANK){
+    desktop_label(c,ZELL_FISH_TANK_X-cx,ZELL_FISH_TANK_FOOT-cy-158,"Kilix Fishtank",0xb9f8dbu);desktop_label(c,ZELL_FISH_TANK_X-cx,ZELL_FISH_TANK_FOOT-cy-133,"Enter: look",0xa8f3d5u);
+   }
    else if(i==ZELL_CARD_TABLE){
     desktop_label(c,ZELL_CARD_TABLE_X-cx,ZELL_CARD_TABLE_FOOT-cy-140,"Card games",0xb9f8dbu);desktop_label(c,ZELL_CARD_TABLE_X-cx,ZELL_CARD_TABLE_FOOT-cy-115,"Enter: play",0xa8f3d5u);
    }
@@ -1273,19 +1342,20 @@ static void desktop_service(const zell_scene *s,sr_canvas *c){
   int w=l.image.w,h=l.image.h,x=l.image.x,y=l.image.y;
   sr_fill_rect(c,0,30,(float)c->w,(float)(c->h-60),0x041017u,.35f);
   if(s->terminal_pixels&&w>0&&h>0){
-   sr_fill_rect(c,(float)l.frame.x,(float)l.frame.y,(float)l.frame.w,(float)l.frame.h,0x10232cu,1);
-   sr_stroke_rect(c,(float)l.frame.x,(float)l.frame.y,(float)l.frame.w,(float)l.frame.h,2,0x74b8a9u,1);
+   /* A game window sits in card-table felt with a brass rim. */
+   sr_fill_rect(c,(float)l.frame.x,(float)l.frame.y,(float)l.frame.w,(float)l.frame.h,s->terminal_game?0x1d4a32u:0x10232cu,1);
+   sr_stroke_rect(c,(float)l.frame.x,(float)l.frame.y,(float)l.frame.w,(float)l.frame.h,2,s->terminal_game?0xc89a3eu:0x74b8a9u,1);
    sr_canvas frame;sr_canvas_wrap(&frame,s->terminal_pixels,w,h);sr_blit_scaled(c,&frame,x,y,w,h,1);
    /* The Command computer's shell is known by the terminal's own title,
     * which stays with it: Kilix may stand at another station by the time a
     * minimised terminal is brought back. */
    bool shell=!strcmp(s->terminal_title,zell_stations[ZELL_COMMAND_COMPUTER].name);
-   char title[160];snprintf(title,sizeof title,"%s / %s",s->terminal_title[0]?s->terminal_title:"ZELL",shell?"SHELL":s->terminal_private?"PRIVATE TERMINAL":"INTERACTIVE TERMINAL");
+   char title[160];snprintf(title,sizeof title,"%s / %s",s->terminal_title[0]?s->terminal_title:"ZELL",s->terminal_game?"GAME":shell?"SHELL":s->terminal_private?"PRIVATE TERMINAL":"INTERACTIVE TERMINAL");
    desktop_text(c,x,y-23,title,0xe5cf98u,w-104);
    desktop_button(s,c,&l.minimize,0);
    desktop_button(s,c,&l.maximize,s->terminal_maximized?2:1);
    desktop_button(s,c,&l.close,3);
-   desktop_text(c,x,y+h+7,shell?"Keyboard goes to the shell | type exit to leave":s->terminal_private?"Hidden secret input | Ctrl-C cancels":"Type here for sudo | Ctrl-C interrupts command",0xabc8c0u,w);
+   desktop_text(c,x,y+h+7,s->terminal_game?"Keys and mouse go to the game | Esc Esc or the close button leaves":shell?"Keyboard goes to the shell | type exit to leave":s->terminal_private?"Hidden secret input | Ctrl-C cancels":"Type here for sudo | Ctrl-C interrupts command",0xabc8c0u,w);
   }else desktop_label(c,c->w/2,c->h/2,"Opening Neuronte terminal...",0xc9e4d5u);
   return;
  }

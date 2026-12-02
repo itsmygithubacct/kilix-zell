@@ -4,6 +4,12 @@
 
 These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 
+- The Game Room has a fish tank with six live fish; it opens Kilix Fishtank.
+- Kilix Solitaire plays in a window inside Zell from the card table, with
+  the mouse. Zell's floating terminal now sends cursor keys in application
+  mode when a program asks, forwards mouse clicks and drags as the program
+  asked (SGR or X10), draws the card suits itself, and can run a game
+  without its tab bar; double Escape closes a game window.
 - The Game Room has a card table for card games, starting with Kilix
   Solitaire, and the potted plant uses its painted art.
 - The Arcade setup screen moved to the wall left of the arcade cabinets.

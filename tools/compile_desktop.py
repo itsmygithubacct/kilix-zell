@@ -74,11 +74,44 @@ SHEETS = (
     # frame (192x256 sources at 120, so 90x120) and the card table (256x224
     # at 112, so 128x112). A missing PNG compiles to a 1x1 clear marker and
     # Zell draws its own primitive stand-in.
-    ('props', [120, 120, 112]),
+    # Then the fish tank (320x256 at 128, so 160x128) and its six fish, two
+    # tail frames each (48x32 at 10, so 15x10).
+    ('props', [120, 120, 112, 128] + [10] * 12),
 )
 
 PROP_ASSETS = Path(os.environ.get('ZELL_PROP_ART_DIR') or ROOT / 'assets/v0.1.2/props')
-PROPS = ('potted-plant', 'potted-plant-sway', 'card-table')
+FISH = ('ocellaris-clownfish', 'blue-tang', 'yellow-tang', 'royal-angelfish', 'moorish-idol',
+        'mandarin-dragonet')
+PROPS = ('potted-plant', 'potted-plant-sway', 'card-table', 'fishtank') + tuple(
+    'fish/' + name + frame for name in FISH for frame in ('', '-b'))
+# The fish swim inside this rect of fishtank.png (source pixels); without the
+# JSON, the painted tank's measured water.
+FISHTANK_WATER = {'x': 103, 'y': 53, 'w': 110, 'h': 63}
+FISHTANK_HEADER = MARK + '''#ifndef ZELL_DESKTOP_ART_FISHTANK_H
+#define ZELL_DESKTOP_ART_FISHTANK_H
+/* The fish's swim rect in fishtank.png's own pixels, and that image's size. */
+#define ZELL_FISHTANK_SRC_W %d
+#define ZELL_FISHTANK_SRC_H %d
+#define ZELL_FISHTANK_SWIM_X %d
+#define ZELL_FISHTANK_SWIM_Y %d
+#define ZELL_FISHTANK_SWIM_W %d
+#define ZELL_FISHTANK_SWIM_H %d
+#endif
+'''
+
+
+def fishtank_water():
+    """The swim rect from fishtank-water.json, checked against the image."""
+    path = PROP_ASSETS / 'fishtank-water.json'
+    water = dict(FISHTANK_WATER)
+    if path.exists():
+        import json
+        loaded = json.loads(path.read_text())
+        water = {key: int(loaded[key]) for key in ('x', 'y', 'w', 'h')}
+    if not (0 <= water['x'] and 0 <= water['y'] and water['w'] > 0 and water['h'] > 0
+            and water['x'] + water['w'] <= 320 and water['y'] + water['h'] <= 256):
+        raise ValueError('fishtank-water.json is outside the 320x256 tank')
+    return water
 
 # Placeholders for development may come from another directory; the build
 # uses the committed set.
@@ -554,7 +587,9 @@ def main():
             (width, height), pixels = compiled[i]
             padding = max(gaps) - gap
             compiled[i] = ((width, height + padding), pixels + bytes(width * padding * 4))
+    water = fishtank_water()
     files = {
+        'fishtank.h': FISHTANK_HEADER % (320, 256, water['x'], water['y'], water['w'], water['h']),
         'art.h': HEADER % ''.join('extern const zell_art_source zell_art_%s[];\n' % name
                                   for name, _ in SHEETS),
         'index.c': INDEX % ''.join(

@@ -212,7 +212,18 @@ static void service_frame(zell_scene *s,char *frame,int origin,int slot,int gene
     /* Telemetry belongs to the monitor. A job M is a menu even when the title is numeric. */
     if(kind&&strchr("GHFUVYNSWAJDBZIE",kind))return;
     if(kind&&strchr("TPQROLCM",kind)&&!zell_window_accepts_frame(s,slot,generation))return;
-    if(kind=='T'){s->service_phase=5;s->terminal_maximized=s->terminal_minimized=false;return;}
+    if(kind=='T'){
+        s->service_phase=5;s->terminal_maximized=s->terminal_minimized=false;
+        /* "0Title" or "1Title" (a game window) names the window; empty keeps the station's. */
+        s->terminal_game=decoded[0]=='1';s->terminal_esc_ms=0;s->terminal_mouse[0]=0;
+        if((decoded[0]=='0'||decoded[0]=='1')&&decoded[1]){
+            char title[96];size_t used=0;
+            for(const char *p=decoded+1;*p&&used<sizeof title-1;p++)if((unsigned char)*p>=32&&*p!=127)title[used++]=*p;
+            title[used]=0;
+            if(used){snprintf(s->terminal_title,sizeof s->terminal_title,"%s",title);snprintf(s->windows[0].title,sizeof s->windows[0].title,"%s",title);}
+        }
+        return;
+    }
     /* A helper that leaves the terminal for a prompt or report must be seen. */
     if(kind=='P'||kind=='Q'||kind=='R')zell_terminal_restore(s);
     if(kind=='O')service_append(s,decoded);
@@ -293,6 +304,7 @@ static void service_start_mode(desktop_service *p,zell_scene *s,bool monitor){
     s->desktop_launch=false;s->mode=ZELL_MODE_SERVICE;s->service_phase=0;
     s->terminal_maximized=s->terminal_minimized=false;
     s->terminal_private=p->sensitive;
+    s->terminal_game=false;s->terminal_esc_ms=0;s->terminal_mouse[0]=0;
     snprintf(s->terminal_title,sizeof s->terminal_title,"%s",s->station==ZELL_DJ_STATION&&s->menu_index==ZELL_DJ_BROWSER_ACTION?"Browser":zell_stations[s->station].name);
     snprintf(s->windows[0].title,sizeof s->windows[0].title,"%s",s->terminal_title);
     s->windows[0].private_surface=p->sensitive;
@@ -414,7 +426,7 @@ static void service_pump(desktop_service *p,zell_scene *s){
         int slot=p->window_slot,generation=p->window_generation;
         service_stop(p);zell_terminal_restore(s);s->service_phase=4;s->service_scroll=0;
         window_release_owner(s,slot,generation);
-        if((s->station==45||s->station==46||s->station==ZELL_PUZZLLM_HATCH||s->station==ZELL_CHESS_STOOL||zell_arcade_game(s->station)||s->station==ZELL_BONSAI_COMPUTER||s->station==ZELL_ARCADE_SETUP||s->station==ZELL_POOL_TABLE||s->station==ZELL_POTTED_PLANT||s->station==ZELL_CARD_TABLE)&&WIFEXITED(status)&&WEXITSTATUS(status)==0)s->mode=ZELL_MODE_WALK;
+        if((s->station==45||s->station==46||s->station==ZELL_PUZZLLM_HATCH||s->station==ZELL_CHESS_STOOL||zell_arcade_game(s->station)||s->station==ZELL_BONSAI_COMPUTER||s->station==ZELL_ARCADE_SETUP||s->station==ZELL_POOL_TABLE||s->station==ZELL_POTTED_PLANT||s->station==ZELL_CARD_TABLE||s->station==ZELL_FISH_TANK)&&WIFEXITED(status)&&WEXITSTATUS(status)==0)s->mode=ZELL_MODE_WALK;
         /* The Arcade setup screen may have given a cabinet another game. */
         if(s->room==5)zell_arcade_config_load();
         if(sensitive){
@@ -441,6 +453,7 @@ static bool service_start_install(desktop_service *p,zell_scene *s){
     s->desktop_launch=false;s->mode=ZELL_MODE_SERVICE;s->service_phase=0;
     s->terminal_maximized=s->terminal_minimized=false;
     s->terminal_private=true;
+    s->terminal_game=false;s->terminal_esc_ms=0;s->terminal_mouse[0]=0;
     snprintf(s->terminal_title,sizeof s->terminal_title,"Theater install");
     snprintf(s->windows[0].title,sizeof s->windows[0].title,"Theater install");
     s->windows[0].private_surface=true;

@@ -155,3 +155,12 @@ generation tool using Zell's existing Game Room background as a style
 reference. Pillow prepared the transparent sprite. The cards use generic
 suit pips and original card backs. The exact prompt is recorded in
 `assets/v0.1.2/props/prompts.json`.
+
+## Zell 0.1.2 Game Room aquarium artwork
+
+The aquarium and six two-frame fish sprites in `assets/v0.1.2/props/` were
+created with the built-in image generation tool. Existing Zell Game Room art
+informed the style. The Kilix Fishtank README and embedded fish sprites
+informed the species appearance. The final cutouts use generated pixels,
+with Pillow used for resizing and alpha checks. The exact generation
+prompts are recorded in `assets/v0.1.2/props/prompts.json`.

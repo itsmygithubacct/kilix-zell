@@ -292,6 +292,176 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual([c.args[0] for c in pane.send.call_args_list], [b'\x01q', b'\x1b', b'abc\r'])
         self.assertEqual(pending, b'')
 
+    def test_modes_follow_what_the_program_writes(self):
+        modes = terminal.TermModes()
+        modes.see(b'hello\x1b[?1h\x1b=')
+        self.assertEqual(modes.on, {1})
+        # Split across reads, and several modes in one sequence.
+        modes.see(b'\x1b[?1000;10')
+        self.assertEqual(modes.on, {1})
+        modes.see(b'06h')
+        self.assertEqual(modes.on, {1, 1000, 1006})
+        self.assertTrue(modes.mouse)
+        modes.see(b'\x1b[?1000l\x1b[?25l\x1b[?1049h')
+        self.assertEqual(modes.on, {1, 1006})
+        self.assertFalse(modes.mouse)
+        modes.see(b'\x1b')
+        modes.see(b'[?1l')
+        self.assertEqual(modes.on, {1006})
+        modes.see(b'\x1bc')
+        self.assertEqual(modes.on, set())
+
+    def test_cursor_keys_follow_application_mode(self):
+        modes = terminal.TermModes()
+        keys = b'\x1b[A\x1b[B\x1b[C\x1b[D\x1b[H\x1b[Fx\x1b[5~'
+        self.assertEqual(terminal.translate_input(keys, modes), keys)
+        modes.see(b'\x1b[?1h')
+        self.assertEqual(terminal.translate_input(keys, modes), b'\x1bOA\x1bOB\x1bOC\x1bOD\x1bOH\x1bOFx\x1b[5~')
+        # Escape itself is the program's.
+        self.assertEqual(terminal.translate_input(b'\x1b', modes), b'\x1b')
+
+    def test_mouse_reports_as_the_program_asked(self):
+        click = b'\x1b_zm;0;5;4;M\x1b\\\x1b_zm;0;5;4;m\x1b\\'
+        modes = terminal.TermModes()
+        # No mouse mode: clicks are dropped, keys around them kept.
+        self.assertEqual(terminal.translate_input(b'a' + click + b'b', modes), b'ab')
+        modes.see(b'\x1b[?1000h')
+        self.assertEqual(terminal.translate_input(click, modes), b'\x1b[M %$\x1b[M#%$')
+        modes.see(b'\x1b[?1006h')
+        self.assertEqual(terminal.translate_input(click, modes), b'\x1b[<0;5;4M\x1b[<0;5;4m')
+        # The pane's origin moves it; above or left of the pane it is dropped.
+        self.assertEqual(terminal.translate_input(click, modes, (0, 2)), b'\x1b[<0;5;2M\x1b[<0;5;2m')
+        self.assertEqual(terminal.translate_input(click, modes, (0, 4)), b'')
+        # Motion: only with 1002 and a button held, or 1003.
+        drag, hover = b'\x1b_zm;32;6;4;M\x1b\\', b'\x1b_zm;35;6;4;M\x1b\\'
+        self.assertEqual(terminal.translate_input(drag + hover, modes), b'')
+        modes.see(b'\x1b[?1002h')
+        self.assertEqual(terminal.translate_input(drag + hover, modes), b'\x1b[<32;6;4M')
+        modes.see(b'\x1b[?1003h')
+        self.assertEqual(terminal.translate_input(hover, modes), b'\x1b[<35;6;4M')
+        # A broken report is skipped; an unfinished one ends the batch.
+        self.assertEqual(terminal.translate_input(b'\x1b_zm;x\x1b\\z\x1b_zm;0;1', modes), b'z')
+
+    def test_forward_input_translates_with_modes(self):
+        pane = SimpleNamespace(send=Mock())
+        modes = terminal.TermModes()
+        modes.see(b'\x1b[?1h\x1b[?1000h\x1b[?1006h')
+        raw = b'\x1b[A' + b'\x1b_zm;2;3;9;M\x1b\\'
+        terminal.forward_input(bytearray(), b'K' + raw.hex().encode() + b'\n', pane, modes, (0, 2))
+        pane.send.assert_called_once_with(b'\x1bOA\x1b[<2;3;7M')
+        # A frame that translates to nothing sends nothing.
+        pane.send.reset_mock()
+        terminal.forward_input(bytearray(), b'K' + b'\x1b_zm;0;1;1;M\x1b\\'.hex().encode() + b'\n', pane, modes, (0, 2))
+        pane.send.assert_not_called()
+
+    def test_card_suits_are_drawn_for_the_cell(self):
+        import numpy as np
+        masks = terminal.suit_masks(8, 16)
+        self.assertEqual(set(masks), {0x2660, 0x2665, 0x2666, 0x2663, 0x2664, 0x2661, 0x2662, 0x2667})
+        for scalar, mask in masks.items():
+            self.assertEqual(mask.shape, (16, 8))
+            self.assertEqual(mask.dtype, np.uint8)
+            self.assertGreater(int((mask > 0).sum()), 8)
+            self.assertFalse(mask.flags.writeable)
+        # Outlined suits are the solid ones with the inside taken out.
+        for solid, hollow in ((0x2660, 0x2664), (0x2665, 0x2661), (0x2666, 0x2662), (0x2663, 0x2667)):
+            self.assertLess(int((masks[hollow] > 0).sum()), int((masks[solid] > 0).sum()))
+            self.assertTrue(((masks[hollow] > 0) <= (masks[solid] > 0)).all())
+        cache = SimpleNamespace(cw=8, ch=16, get=Mock(return_value='glyph'), infer=Mock(return_value='raw'), close=Mock())
+        suits = terminal.SuitMasks(cache)
+        self.assertTrue((suits.get(0x2665) == masks[0x2665]).all())
+        self.assertEqual(suits.get(ord('A')), 'glyph')
+        self.assertEqual(suits.infer(ord('A')), 'raw')
+        cache.get.assert_called_once_with(ord('A'))
+        suits.close();cache.close.assert_called_once_with()
+
+    def test_window_payload(self):
+        self.assertEqual(terminal.window_payload(), '')
+        self.assertEqual(terminal.window_payload('Kilix Solitaire', True), '1Kilix Solitaire')
+        self.assertEqual(terminal.window_payload('Shell'), '0Shell')
+        self.assertEqual(terminal.window_payload(None, True), '1')
+        self.assertEqual(terminal.window_payload('a\nb\x1b' + 'x' * 200, True), '1ab' + 'x' * 93)
+
+    def test_bare_game_workspace_gives_the_pane_every_row(self):
+        display = terminal.load_display()
+        workspace = terminal.make_workspace(display, 40, 20, ['/bin/sh', '-c', 'sleep 5'], title='Kilix Solitaire', bare=True)
+        plain = terminal.make_workspace(display, 40, 20, ['/bin/sh', '-c', 'exit 0'])
+        try:
+            self.assertEqual((workspace.selected.cols, workspace.selected.rows), (40, 19))
+            self.assertEqual(workspace.origin(), (0, 0))
+            self.assertEqual(plain.origin(), (0, 2))
+            grid = workspace.grid()
+            self.assertEqual(len(grid), 800)
+            self.assertEqual(''.join(chr(c[0]) for c in grid[-40:]).rstrip(), 'Kilix Solitaire')
+            self.assertEqual(grid[-1][2], 0x1d4a32)
+            workspace.resize(50, 12)
+            self.assertEqual((workspace.selected.cols, workspace.selected.rows), (50, 11))
+            self.assertEqual(len(workspace.grid()), 600)
+        finally:
+            workspace.close()
+            plain.close()
+
+    def test_curses_game_in_the_pty_gets_its_keys_and_suits(self):
+        """A small curses program, as solitaire is one: keypad on (application
+        cursor keys), suits drawn, arrows and a click read back."""
+        try:
+            display = terminal.load_display()
+        except (ImportError, RuntimeError):
+            self.skipTest('Neuronte display is unavailable')
+        program = r"""
+import curses, locale, sys
+locale.setlocale(locale.LC_ALL, '')
+def main(screen):
+    screen.keypad(True)
+    sys.stdout.write('\x1b[?1000h\x1b[?1006h'); sys.stdout.flush()
+    screen.addstr(0, 0, 'A♠ K♥')
+    screen.refresh()
+    got = []
+    while len(got) < 2:
+        ch = screen.getch()
+        if ch == curses.KEY_UP: got.append('UP')
+        elif ch == curses.KEY_RIGHT: got.append('RIGHT')
+        elif ch == 27:
+            screen.nodelay(True)
+            seq = ''
+            while True:
+                c = screen.getch()
+                if c < 0: break
+                seq += chr(c)
+            screen.nodelay(False)
+            got.append('MOUSE ' + seq)
+    screen.addstr(1, 0, ' '.join(got))
+    screen.refresh()
+    open(sys.argv[1], 'w').write(' '.join(got))
+curses.wrapper(main)
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            result = Path(directory)/'keys'
+            workspace = terminal.make_workspace(display, 40, 10, ['env', 'TERM=tmux-256color', sys.executable, '-c', program, str(result)],
+                                                title='Game', bare=True)
+            modes = terminal.TermModes()
+            pane = workspace.selected
+            feed = pane.terminal.feed
+            pane.terminal.feed = lambda data: (modes.see(data), feed(data))[1]
+            try:
+                def until(check, seconds=10):
+                    end = time.monotonic() + seconds
+                    while time.monotonic() < end and not check():
+                        workspace.poll(0.05)
+                    return check()
+                text = lambda: ''.join(chr(c[0]) for c in workspace.grid()[:40])
+                self.assertTrue(until(lambda: '♠' in text() and 1006 in modes.on))
+                self.assertIn(1, modes.on)
+                self.assertTrue(text().startswith('A♠ K♥'))
+                pending = bytearray()
+                for raw in (b'\x1b[A', b'\x1b_zm;0;3;2;M\x1b\\'):
+                    terminal.forward_input(pending, b'K' + raw.hex().encode() + b'\n', pane, modes, workspace.origin())
+                    until(lambda: False, 0.3)
+                self.assertTrue(until(result.exists))
+                self.assertEqual(result.read_text(), 'UP MOUSE [<0;3;2M')
+            finally:
+                workspace.close()
+
     def test_argb_frame_header_and_dimension_bounds(self):
         import numpy as np
         shared = bytearray(terminal.BUFFER_SIZE)

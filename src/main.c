@@ -1056,8 +1056,21 @@ static void read_controls(zell_scene *scene, zell_controls *controls)
         if(!at)scene->service_reply[at++]='K';
         controls->run=false;
         /* Leave queued events untouched until the previous pipe batch can drain. */
+        /* A game window's clicks, queued by the pointer, go first. */
+        size_t mouse=strlen(scene->terminal_mouse);
+        if(mouse&&at+2u*mouse+2u<=sizeof scene->service_reply){
+            static const char hex[]="0123456789abcdef";
+            for(size_t i=0;i<mouse;i++){
+                unsigned ch=(unsigned char)scene->terminal_mouse[i];
+                scene->service_reply[at++]=hex[ch>>4];scene->service_reply[at++]=hex[ch&15];
+            }
+            scene->terminal_mouse[0]=0;
+        }
         while(at+2u*TERMINAL_KEY_BYTES+2u<=sizeof scene->service_reply&&
               next_key(&event)){
+            /* A game window: a second quick Escape closes it, not the game. */
+            if(event.key==KITTYKB_KEY_ESCAPE&&event.action==KITTYKB_ACTION_PRESS&&!event.modifiers&&
+               zell_terminal_escape(scene,zell_notice_clock_ms()))continue;
             unsigned char bytes[TERMINAL_KEY_BYTES];size_t length=terminal_key_bytes(&event,bytes);
             for(size_t i=0;i<length;i++){
                 unsigned ch=bytes[i];static const char hex[]="0123456789abcdef";

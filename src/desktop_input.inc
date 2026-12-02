@@ -71,6 +71,8 @@ static void desktop_pointer(void *user,unsigned buttons,int x,int y,bool release
  if(ask_n&&!release&&!(buttons&(32u|64u)))ask_drop(s,true);
  s->mouse_x=x-1-kittyfb_origin_x(&framebuffer);s->mouse_y=y-1-kittyfb_origin_y(&framebuffer);s->mouse_valid=true;
  /* Left press only: not motion (32), wheel (64) or extra buttons (128). */
+ /* A game in the floating terminal takes the pointer over its picture. */
+ if(zell_terminal_pointer(s,buttons,s->mouse_x,s->mouse_y,release))return;
  if(!release&&!(buttons&(3u|32u|64u|128u)))s->mouse_click=true;
  if(s->utility_panel==ZELL_MESSAGES_PANEL&&(buttons&64u)&&!release){
   zell_messages_scroll(s,(buttons&1u)?1:-1);

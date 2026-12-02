@@ -1382,7 +1382,7 @@ static void test_arcade_screens(void){
         assert(a&&a->width==112&&a->height==84);
     }
     assert(zell_arcade_art("brand-new-game")==-1&&zell_arcade_art(NULL)==-1&&!zell_arcade_art_id(ZELL_ARCADE_ARTS));
-    assert(ZELL_ART_PROPS==ZELL_ART_ARCADE+ZELL_ARCADE_ARTS&&ZELL_ART_COUNT==ZELL_ART_PROPS+3&&ZELL_ART_ARCADE==ZELL_ART_PORTRAIT+ZELL_PORTRAITS);
+    assert(ZELL_ART_PROPS==ZELL_ART_ARCADE+ZELL_ARCADE_ARTS&&ZELL_ART_COUNT==ZELL_ART_PROPS+16&&ZELL_ART_FISH==ZELL_ART_PROPS+4&&ZELL_ART_ARCADE==ZELL_ART_PORTRAIT+ZELL_PORTRAITS);
     /* Each glass sits inside its cabinet's body, at the top, and they never touch. */
     const int cabinets[3]={ZELL_LANDER_ARCADE,ZELL_PUZZLLM_ARCADE,ZELL_TANKS_ARCADE};
     for(int i=0;i<3;i++){
@@ -1496,6 +1496,143 @@ static void test_portraits(void){
     for(int i=0;i<60;i++)strcat(answer,"The wizard says a fairly long sentence here. ");
     assert(zell_desktop_answer_scroll_limit(960,558,answer)>zell_answer_scroll_limit(960,558,answer));
     assert(zell_desktop_answer_scroll_limit(320,198,answer)==zell_answer_scroll_limit(320,198,answer));
+}
+/* The fish tank: an object station whose fish swim inside its water. */
+static void test_fish_tank(void){
+    zell_scene s;
+    zell_controls enter={.confirm=true};
+    float px=zell_stations[ZELL_FISH_TANK].x*ZELL_WORLD_W,py=zell_stations[ZELL_FISH_TANK].y*ZELL_WORLD_H;
+    place_room(&s,5,px,py);
+    for(int room=0;room<=ZELL_DOWNSTAIRS_ROOMS;room++){
+        s.room=room;assert(zell_desktop_station_visible(&s,ZELL_FISH_TANK)==(room==5));
+    }
+    s.room=5;
+    assert(!strcmp(zell_stations[ZELL_FISH_TANK].name,"Fish tank")&&zell_stations[ZELL_FISH_TANK].art<0);
+    assert(zell_desktop_actions(ZELL_FISH_TANK)==1&&!strcmp(zell_desktop_action(ZELL_FISH_TANK,0),"Watch the fish (Kilix Fishtank)"));
+    assert(zell_station_portrait(ZELL_FISH_TANK)==ZELL_PORTRAIT_NONE);
+    assert(zell_desktop_blocked(&s,(float)ZELL_FISH_TANK_X,(float)ZELL_FISH_TANK_FOOT-10.f));
+    assert(!zell_desktop_blocked(&s,px,py)&&zell_desktop_near(&s)==ZELL_FISH_TANK);
+    /* Clear of every other station, the drawn props and d3's places and paths. */
+    for(int st=0;st<ZELL_STATIONS;st++){
+        if(st==ZELL_FISH_TANK||!zell_desktop_station_visible(&s,st))continue;
+        float sx=zell_stations[st].x*ZELL_WORLD_W,sy=zell_stations[st].y*ZELL_WORLD_H;
+        assert(!zell_fish_tank_hit((int)sx,(int)sy));
+        assert((sx-px)*(sx-px)+(sy-py)*(sy-py)>60.f*60.f);
+        zell_rect body=zell_arcade_body(st);
+        if(body.w)assert(body.y+body.h<=ZELL_FISH_TANK_FOOT-ZELL_FISH_TANK_H||ZELL_FISH_TANK_X+80<=body.x||ZELL_FISH_TANK_X-80>=body.x+body.w);
+    }
+    for(int y=ZELL_FISH_TANK_FOOT-124;y<ZELL_FISH_TANK_FOOT+2;y+=4)
+        for(int x=ZELL_FISH_TANK_X-68;x<ZELL_FISH_TANK_X+68;x+=4)
+            assert(!zell_pool_table_hit(x,y)&&!zell_plant_hit(x,y)&&!zell_card_table_hit(x,y));
+    for(int i=0;i<ZELL_D3_PLACES;i++){
+        const zell_byte_place *p=&zell_d3_places[i];
+        assert(!zell_fish_tank_hit((int)p->x,(int)p->y)&&!zell_desktop_blocked(&s,p->x,p->y));
+        /* d3's body never stands in the tank's picture. */
+        assert(p->x+ZELL_BYTE_BODY<=ZELL_FISH_TANK_X-80||p->x-ZELL_BYTE_BODY>=ZELL_FISH_TANK_X+80||
+               p->y<=ZELL_FISH_TANK_FOOT-ZELL_FISH_TANK_H||p->y-80>=ZELL_FISH_TANK_FOOT);
+    }
+    {
+        int room,mine=0;float x0,y0,x1,y1;
+        for(int i=0;zell_desktop_block_table(i,&room,&x0,&y0,&x1,&y1);i++){
+            if(room!=5||y1<=380.f)continue;
+            if(x0==596.f&&y0==568.f){mine++;continue;}
+            assert(x1<=596.f||x0>=724.f||y0>=604.f||y1<=568.f);
+        }
+        assert(mine==1);
+    }
+    /* The fish stay in the water, turn at both sides and wiggle their tails. */
+    zell_rect w=zell_fish_water();
+    zell_rect tank={ZELL_FISH_TANK_X-ZELL_FISH_TANK_W/2,ZELL_FISH_TANK_FOOT-ZELL_FISH_TANK_H,ZELL_FISH_TANK_W,ZELL_FISH_TANK_H};
+    assert(w.w>ZELL_FISH_W*2&&w.h>ZELL_FISH_H*2&&w.x>tank.x&&w.y>tank.y&&w.x+w.w<tank.x+tank.w&&w.y+w.h<tank.y+tank.h);
+    for(int i=0;i<ZELL_FISH_COUNT;i++){
+        int turns=0,frames[2]={0,0};bool right=zell_fish_at(i,0).right;float minx=1e9f,maxx=-1e9f;
+        for(unsigned tick=0;tick<20000;tick++){
+            zell_fish f=zell_fish_at(i,tick);
+            assert(f.x>=(float)w.x&&f.y>=(float)w.y&&f.x+ZELL_FISH_W<=(float)(w.x+w.w)+.01f&&f.y+ZELL_FISH_H<=(float)(w.y+w.h)+.01f);
+            if(f.right!=right){turns++;right=f.right;}
+            frames[f.frame]++;
+            if(f.x<minx)minx=f.x;
+            if(f.x>maxx)maxx=f.x;
+        }
+        assert(turns>=4&&frames[0]&&frames[1]&&maxx-minx>(float)(w.w-ZELL_FISH_W)*.9f);
+        /* Smooth: no jump between ticks, and the same tick is the same place. */
+        for(unsigned tick=0;tick<2000;tick++){
+            zell_fish a=zell_fish_at(i,tick),b=zell_fish_at(i,tick+1);
+            assert(fabsf(a.x-b.x)<1.f&&fabsf(a.y-b.y)<1.f);
+            assert(zell_fish_at(i,tick).x==a.x);
+        }
+    }
+    assert(zell_fish_at(-1,5).x==0.f&&zell_fish_at(ZELL_FISH_COUNT,5).x==0.f);
+    /* The painted tank and fish are compiled; their ids are props. */
+    assert(zell_prop_art(ZELL_ART_FISHTANK)&&zell_prop_art(ZELL_ART_FISH)&&zell_prop_art(ZELL_ART_FISH+11));
+    assert(zell_prop_art(ZELL_ART_FISH)->width==ZELL_FISH_W&&zell_prop_art(ZELL_ART_FISH)->height==ZELL_FISH_H);
+    assert(zell_prop_art(ZELL_ART_FISHTANK)->width==ZELL_FISH_TANK_W&&zell_prop_art(ZELL_ART_FISHTANK)->height==ZELL_FISH_TANK_H);
+#ifndef ZELL_RENDER_NEURONTE
+    /* Drawn, the water changes as the fish swim. */
+    {
+        sr_canvas a,b;assert(sr_canvas_init(&a,s.width,s.height)&&sr_canvas_init(&b,s.width,s.height));
+        place_room(&s,5,768.f,780.f);s.flame_tick=100;zell_draw(&s,&a);s.flame_tick=260;zell_draw(&s,&b);
+        float x0,y0;zell_world_to_screen(&s,(float)w.x,(float)w.y,&x0,&y0);
+        int changed=0;
+        for(int y=(int)y0;y<(int)y0+w.h;y++)for(int x=(int)x0;x<(int)x0+w.w;x++)changed+=a.px[y*a.w+x]!=b.px[y*a.w+x];
+        assert(changed>60);
+        sr_canvas_free(&a);sr_canvas_free(&b);
+    }
+#endif
+    /* Walk from the stairs straight up to it, then Enter. */
+    place_room(&s,5,768.f,(float)ZELL_WORLD_H*ZELL_ROOM_ENTRY_Y);
+    {
+        zell_controls left={.move_x=-1},up={.move_y=-1};
+        for(int i=0;i<400&&s.y>py;i++)zell_scene_tick(&s,&up);
+        for(int i=0;i<400&&s.x>px;i++)zell_scene_tick(&s,&left);
+        assert(fabsf(s.x-px)<12.f&&fabsf(s.y-py)<12.f);
+    }
+    assert(zell_desktop_near(&s)==ZELL_FISH_TANK);
+    zell_scene_tick(&s,&enter);
+    assert(s.station==ZELL_FISH_TANK&&s.desktop_launch&&s.mode==ZELL_MODE_DESK);
+    place_room(&s,5,768.f,780.f);zell_room_view_identity(&s);s.mouse_valid=true;
+    click_world(&s,(float)ZELL_FISH_TANK_X,(float)ZELL_FISH_TANK_FOOT-90.f);
+    assert(zell_desktop_click(&s)&&s.station==ZELL_FISH_TANK&&s.desktop_launch);
+    place_room(&s,0,768.f,600.f);
+    s.mode=ZELL_MODE_LAUNCHER;s.menu_index=0;s.menu_hold=0;
+    snprintf(s.launcher_query,sizeof s.launcher_query,"Fish tank");
+    assert(zell_desktop_launcher_station(&s,0)==ZELL_FISH_TANK);
+    snprintf(s.launcher_query,sizeof s.launcher_query,"Fishtank");
+    assert(zell_desktop_launcher_station(&s,0)==ZELL_FISH_TANK);
+}
+/* A game in the floating terminal takes the mouse over its picture and
+ * closes on a quick second Escape; other terminals keep Escape. */
+static void test_game_window_input(void){
+    zell_scene s;
+    zell_scene_init(&s,1280,800);zell_desktop_init(&s);s.room=5;
+    s.mode=ZELL_MODE_SERVICE;s.service_phase=5;s.terminal_width=800;s.terminal_height=544;s.terminal_game=true;
+    zell_terminal_layout l;zell_terminal_layout_for(&s,s.width,s.height,&l);
+    /* Cells from 1, of the whole picture: the press and release go in band. */
+    assert(zell_terminal_pointer(&s,0,l.image.x+8*4+3,l.image.y+16*3+5,false));
+    assert(zell_terminal_pointer(&s,0,l.image.x+8*4+3,l.image.y+16*3+5,true));
+    assert(!strcmp(s.terminal_mouse,"\033_zm;0;5;4;M\033\\\033_zm;0;5;4;m\033\\"));
+    s.terminal_mouse[0]=0;
+    assert(zell_terminal_pointer(&s,2u|32u,l.image.x,l.image.y,false)&&!strcmp(s.terminal_mouse,"\033_zm;34;1;1;M\033\\"));
+    s.terminal_mouse[0]=0;
+    /* The window's buttons and the room outside are not the game's. */
+    assert(!zell_terminal_pointer(&s,0,l.close.x+2,l.close.y+2,false)&&!s.terminal_mouse[0]);
+    assert(!zell_terminal_pointer(&s,0,l.image.x-1,l.image.y,false));
+    assert(!zell_terminal_pointer(&s,0,l.image.x+l.image.w,l.image.y,false));
+    /* A full queue drops events rather than cut one in half. */
+    for(int i=0;i<200;i++)(void)zell_terminal_pointer(&s,0,l.image.x,l.image.y,false);
+    assert(strlen(s.terminal_mouse)<sizeof s.terminal_mouse&&strlen(s.terminal_mouse)%14==0);
+    s.terminal_mouse[0]=0;
+    s.terminal_minimized=true;assert(!zell_terminal_pointer(&s,0,l.image.x,l.image.y,false));s.terminal_minimized=false;
+    s.terminal_game=false;assert(!zell_terminal_pointer(&s,0,l.image.x,l.image.y,false));
+    /* Escape: once is the game's; twice within the window closes it; slower is two keys. */
+    s.terminal_game=true;s.windows[0].close_requested=false;
+    assert(!zell_terminal_escape(&s,1000)&&!s.windows[0].close_requested);
+    assert(!zell_terminal_escape(&s,1000+ZELL_TERMINAL_ESC_MS));
+    assert(zell_terminal_escape(&s,1000+ZELL_TERMINAL_ESC_MS+100)&&s.windows[0].close_requested);
+    s.windows[0].close_requested=false;
+    assert(!zell_terminal_escape(&s,5000));
+    s.terminal_game=false;
+    assert(!zell_terminal_escape(&s,5010)&&!zell_terminal_escape(&s,5020)&&!s.windows[0].close_requested);
 }
 /* The card table opens the card games: an object station drawn over the room. */
 static void test_card_table(void){
@@ -1903,7 +2040,7 @@ static void test_four_rooms(void){
     const int hatches[4]={ZELL_GAME_HATCH,ZELL_THEATER_HATCH,ZELL_MEDITATION_HATCH,ZELL_LIBRARY_HATCH};
     const float xs[4]={.30f,.46f,.62f,.78f};
     /* The meditation room adds the Bonsai computer desk to its three. */
-    const int expect_blocks[4]={22,3,4,3};
+    const int expect_blocks[4]={23,3,4,3};
     const float floors[4]={380.f,735.f,400.f,400.f};
     float sx,sy,wx,wy;
     assert(ZELL_ART_GAME_ROOM==ZELL_ART_WORKSHOP_STOOL+1);
@@ -4905,6 +5042,8 @@ int main(void) {
     test_pool_table();
     test_potted_plant();
     test_card_table();
+    test_game_window_input();
+    test_fish_tank();
     test_meditation_bonsai_computer();
     test_game_room();
     test_fleet_board();

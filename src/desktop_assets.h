@@ -40,7 +40,9 @@ enum {
  /* Optional painted props; 1x1 when the PNG was missing (see zell_prop_art). */
  ZELL_ART_PROPS=ZELL_ART_ARCADE+20,
  ZELL_ART_PLANT=ZELL_ART_PROPS,ZELL_ART_PLANT_SWAY,ZELL_ART_CARD_TABLE,
- ZELL_ART_COUNT=ZELL_ART_PROPS+3
+ /* The fish tank, then six fish of two tail frames each (species*2+frame). */
+ ZELL_ART_FISHTANK,ZELL_ART_FISH,
+ ZELL_ART_COUNT=ZELL_ART_FISH+12
 };
 /* Premultiplied ARGB, already filtered to the fixed world display size. */
 typedef struct { int width, height; uint32_t *pixels; } zell_art;

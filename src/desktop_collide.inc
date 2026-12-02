@@ -29,6 +29,7 @@ static const zell_block zell_blocks[]={
 {5,1240.f,380.f,1504.f,646.f}, /* game: pinball, to its front legs within reach */
 {5,368.f,380.f,448.f,414.f}, /* game: potted plant's pot, closing the gap to the bookshelf */
 {5,1008.f,676.f,1112.f,714.f}, /* game: card table, its pedestal's foot */
+{5,596.f,568.f,724.f,604.f}, /* game: fish tank's stand */
 {5,200.f,724.f,256.f,1024.f}, /* game: left crystal rocks */
 {5,256.f,744.f,336.f,1024.f}, /* game: left boulder */
 {5,336.f,778.f,384.f,1024.f}, /* game: ferns on the left boulder */

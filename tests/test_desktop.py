@@ -296,10 +296,27 @@ class OpenTabEnvironment(unittest.TestCase):
         command=run.call_args.args[0]
         self.assertEqual(command[command.index('--')+1],sys.executable)
 
+class FishTank(unittest.TestCase):
+    def test_tank_opens_kilix_fishtank_in_a_tab(self):
+        """Kilix Fishtank draws with Kitty graphics, which the floating terminal
+        does not show, so it opens in a Kilix tab after its setup."""
+        calls=[]
+        def run(argv,**kw):
+            calls.append(argv);return subprocess.CompletedProcess(argv,0,'','')
+        with patch('builtins.print'),patch.object(d.subprocess,'run',side_effect=run),\
+             patch.object(d,'open_tab',return_value=0) as tab,patch.object(d.zell_terminal,'terminal_loop') as window:
+            self.assertEqual(d.desktop(67,0),0)
+        self.assertEqual(calls,[['kilix','games','play','kilix-fishtank','--setup-only']])
+        tab.assert_called_once_with(['kilix','games','play','kilix-fishtank'],title='Kilix Fishtank')
+        window.assert_not_called()
+
+
 class CardTable(unittest.TestCase):
     def setUp(self):
         printing=patch('builtins.print');printing.start();self.addCleanup(printing.stop)
     def test_menu_lists_card_games_then_never_mind(self):
+        """Solitaire runs in Zell's own window: setup first, then the pinned
+        build booted in place, never a Kilix tab."""
         shown=[]
         def choose(title,entries):
             shown.append((title,entries));return entries[0][1]
@@ -307,14 +324,38 @@ class CardTable(unittest.TestCase):
         def run(argv,**kw):
             calls.append(argv);return subprocess.CompletedProcess(argv,0,'','')
         with patch.object(d,'choose',side_effect=choose),patch.object(d.subprocess,'run',side_effect=run),\
-             patch.object(d,'open_tab',return_value=0) as tab:
+             patch.object(d,'open_tab') as tab,patch.object(d.zell_terminal,'terminal_loop',return_value=0) as window:
             self.assertEqual(d.desktop(d.CARD_TABLE,0),0)
         self.assertEqual(shown,[('Card games',[('Kilix Solitaire','solitaire'),('Never mind',None)])])
         self.assertEqual(calls,[['kilix','games','play','solitaire','--setup-only']])
-        tab.assert_called_once_with(['kilix','games','play','solitaire'],title='Kilix Solitaire')
+        tab.assert_not_called()
+        self.assertEqual(window.call_count,1)
+        self.assertIn('DIALOGUE',vars(window.call_args.args[0]))
+        window.assert_called_once_with(window.call_args.args[0],['env','TERM=tmux-256color','kilix','games','play','solitaire'],
+                                       title='Kilix Solitaire',window_title='Kilix Solitaire',game=True,
+                                       unset_env=('KITTY_LISTEN_ON',))
+    def test_window_exit_and_setup_failure(self):
+        ok=subprocess.CompletedProcess([],0,'','')
+        with patch.object(d.subprocess,'run',return_value=ok):
+            # Closed by the room (None) or the game's own exit: back at the table.
+            for status,want in ((None,0),(0,0),(3,3)):
+                with patch.object(d.zell_terminal,'terminal_loop',return_value=status):
+                    self.assertEqual(d.card_window('solitaire','Kilix Solitaire'),want)
+        bad=subprocess.CompletedProcess([],1,'','no such game')
+        with patch.object(d.subprocess,'run',return_value=bad),patch.object(d.zell_terminal,'terminal_loop') as window,\
+             self.assertRaises(SystemExit) as stop:
+            d.card_window('solitaire','Kilix Solitaire')
+        self.assertEqual(stop.exception.code,1);window.assert_not_called()
+    def test_a_game_without_the_flag_opens_a_tab(self):
+        with patch.object(d,'CARD_GAMES',(('hearts','Hearts',False),('solitaire','Kilix Solitaire'))),\
+             patch.object(d,'choose',side_effect=['hearts','solitaire']),patch.object(d,'kilix_game',return_value=0) as tab,\
+             patch.object(d,'card_window',return_value=0) as window:
+            self.assertEqual(d.card_table(),0);self.assertEqual(d.card_table(),0)
+        tab.assert_called_once_with('hearts','Hearts')
+        window.assert_called_once_with('solitaire','Kilix Solitaire')
     def test_more_games_and_never_mind(self):
-        with patch.object(d,'CARD_GAMES',(('solitaire','Kilix Solitaire'),('hearts','Hearts'))),\
-             patch.object(d,'choose',return_value='hearts'),patch.object(d,'kilix_game',return_value=0) as play:
+        with patch.object(d,'CARD_GAMES',(('solitaire','Kilix Solitaire',True),('hearts','Hearts',True))),\
+             patch.object(d,'choose',return_value='hearts'),patch.object(d,'card_window',return_value=0) as play:
             self.assertEqual(d.card_table(),0)
         play.assert_called_once_with('hearts','Hearts')
         with patch.object(d,'choose',return_value=None),patch.object(d,'kilix_game') as play:
@@ -331,8 +372,19 @@ class PropArt(unittest.TestCase):
             marker=compiler.prop('card-table')
             self.assertEqual(marker.size,(1,1));self.assertEqual(marker.getpixel((0,0))[3],0)
             self.assertEqual(compiler.premultiplied_pixels(marker,None),((1,1),bytes(4)))
-        self.assertEqual(compiler.PROPS,('potted-plant','potted-plant-sway','card-table'))
-        self.assertEqual(dict(compiler.SHEETS)['props'],[120,120,112])
+        self.assertEqual(compiler.PROPS[:4],('potted-plant','potted-plant-sway','card-table','fishtank'))
+        self.assertEqual(compiler.PROPS[4:6],('fish/ocellaris-clownfish','fish/ocellaris-clownfish-b'))
+        self.assertEqual(len(compiler.PROPS),16)
+        self.assertEqual(dict(compiler.SHEETS)['props'],[120,120,112,128]+[10]*12)
+    def test_fishtank_water_comes_from_its_json(self):
+        spec=importlib.util.spec_from_file_location('compile_desktop',Path(__file__).resolve().parents[1]/'tools/compile_desktop.py')
+        with tempfile.TemporaryDirectory() as folder,patch.dict(os.environ,{'ZELL_PROP_ART_DIR':folder}):
+            compiler=importlib.util.module_from_spec(spec);spec.loader.exec_module(compiler)
+            self.assertEqual(compiler.fishtank_water(),compiler.FISHTANK_WATER)
+            (Path(folder)/'fishtank-water.json').write_text('{"x": 10, "y": 20, "w": 30, "h": 40}')
+            self.assertEqual(compiler.fishtank_water(),{'x':10,'y':20,'w':30,'h':40})
+            (Path(folder)/'fishtank-water.json').write_text('{"x": 300, "y": 20, "w": 30, "h": 40}')
+            with self.assertRaises(ValueError):compiler.fishtank_water()
 
 class PottedPlant(unittest.TestCase):
     def test_plant_opens_plant_grower(self):

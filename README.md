@@ -63,12 +63,28 @@ to its right, by the left cabinet, and press Enter, or click it.
 
 The **card table** on the open floor in front of the pool table plays card
 games: stand on its west side and press Enter, or click it, then pick a game
-(Kilix Solitaire for now, `kilix games play solitaire`) or *Never mind*. The
-list is `CARD_GAMES` in `tools/desktop.py`.
+(Kilix Solitaire for now) or *Never mind*. The list is `CARD_GAMES` in
+`tools/desktop.py`; a game flagged in-window (Solitaire is) runs in a
+felt-green window inside Zell, over the Game Room, instead of a Kilix tab.
+`kilix games play solitaire --setup-only` installs or builds it first, then
+Kilix's pinned build runs in Zell's floating terminal with `TERM=tmux-256color`
+and without `KITTY_LISTEN_ON`, so it boots in place. Keys and the mouse go to
+the game (clicks, drags and the right button); press Escape twice quickly, or
+the window's close button, to leave. When the game quits, the window closes
+and Kilix is back at the table.
 
-The plant and the card table use painted props from `assets/v0.1.2/props/`
+The **fish tank** on its stand, on the open floor between the left cabinet and
+the stairs path, has six small fish swimming back and forth with bubbles
+rising. Stand in front of it and press Enter, or click it, to open Kilix
+Fishtank (`kilix games play kilix-fishtank`) in a new Kilix tab: it draws with
+Kitty graphics, which Zell's floating terminal does not show.
+
+The plant, the card table and the fish tank use painted props from
+`assets/v0.1.2/props/`
 (`potted-plant.png`, `potted-plant-sway.png`, compiled to 90x120, and
-`card-table.png`, 128x112) when they are there; a missing PNG compiles to an
+`card-table.png`, 128x112, `fishtank.png`, 160x128 with the swim rect from
+`fishtank-water.json`, and `fish/<species>.png` and `-b.png`, 15x10) when they
+are there; a missing PNG compiles to an
 empty marker and Zell draws a simple stand-in instead.
 
 ## Start

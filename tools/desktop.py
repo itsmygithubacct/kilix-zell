@@ -457,7 +457,9 @@ def vitals_snapshot():
 # The Game Room's chess stool, by station. The arcade cabinets follow
 # arcade-cabinets.json, set at the Arcade setup wall screen.
 # The chess stool, and the Game Room's potted plant.
-KILIX_GAMES={58:('chess-bash','Chess Bash'),65:('pleb-plant-grower','Plant Grower')}
+# The fish tank opens Kilix Fishtank in a Kilix tab: it draws with Kitty
+# graphics, which Zell's floating terminal does not show.
+KILIX_GAMES={58:('chess-bash','Chess Bash'),65:('pleb-plant-grower','Plant Grower'),67:('kilix-fishtank','Kilix Fishtank')}
 
 ARCADE_SETUP=63
 ARCADE_CABINETS={'left':60,'middle':59,'right':61}
@@ -729,16 +731,61 @@ def kilix_game(game,label):
 
 # The Game Room's card table plays any of these catalog card games.
 CARD_TABLE=66
-CARD_GAMES=(('solitaire','Kilix Solitaire'),)
+# (catalog id, title, in a window inside Zell): terminal card games run in
+# Zell's floating terminal; one without the flag opens in a Kilix tab.
+CARD_GAMES=(('solitaire','Kilix Solitaire',True),)
+
+
+def card_game_entry(entry):
+    game,title,*rest=entry
+    return game,title,bool(rest[0]) if rest else True
 
 
 def card_table():
     """The card table's menu: each card game, then Never mind."""
-    entries=[(title,game) for game,title in CARD_GAMES]
+    games={game:(title,inside) for game,title,inside in map(card_game_entry,CARD_GAMES)}
+    entries=[(title,game) for game,(title,_) in games.items()]
     entries.append(('Never mind',None))
     game=choose('Card games',entries)
     if game is None:return 0
-    return kilix_game(game,dict(CARD_GAMES)[game])
+    title,inside=games[game]
+    return card_window(game,title) if inside else kilix_game(game,title)
+
+
+# The floating terminal says xterm-256color, whose terminfo names "\e[<" as
+# curses' mouse key: a curses game that reads SGR clicks itself then gets
+# KEY_MOUSE and loose digits. tmux-256color has the same colours and keys
+# with the older mouse prefix, so the SGR report reaches the game whole.
+CARD_WINDOW_TERM='tmux-256color'
+
+
+def card_window_command(game):
+    """Kilix's pinned build, booted in place. Without KITTY_LISTEN_ON (it is
+    dropped from the environment) `kilix games play` runs the game in this
+    terminal instead of asking Kilix for a new tab."""
+    return ['env',f'TERM={CARD_WINDOW_TERM}','kilix','games','play',game]
+
+
+def card_window(game,title):
+    """A card game in Zell's floating terminal, over the Game Room.
+
+    `kilix games play GAME --setup-only` installs or builds it first, so an
+    install error is shown in the station window. Double Escape or the close
+    button leaves; when the game exits the window closes."""
+    print(f'Opening {title}…',flush=True)
+    try:
+        setup=subprocess.run(['kilix','games','play',game,'--setup-only'],stdin=subprocess.DEVNULL,
+                             capture_output=True,text=True,errors='replace',timeout=1800)
+        if setup.returncode:
+            raise RuntimeError((setup.stderr or setup.stdout).strip()[-1600:] or f'setup exited {setup.returncode}')
+    except (OSError,RuntimeError,subprocess.TimeoutExpired) as error:
+        print(f'Could not open {title}: {error}',flush=True)
+        raise SystemExit(1)
+    ui=sys.modules.get(__name__) or SimpleNamespace(**globals())
+    status=zell_terminal.terminal_loop(ui,card_window_command(game),
+                                       title=title,
+                                       window_title=title,game=True,unset_env=('KITTY_LISTEN_ON',))
+    return 0 if status in (0,None) else status
 
 
 # The Game Room's pool table. Kilix Billiards is not in the `kilix games`

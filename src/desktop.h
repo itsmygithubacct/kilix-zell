@@ -10,7 +10,7 @@
 #define ZELL_ROOM_VITALS_H 38
 #define ZELL_ROOM_HUD_BOTTOM (ZELL_ROOM_VITALS_Y + ZELL_ROOM_VITALS_H)
 #define ZELL_ROOM_STATUS_STRIP 30
-#define ZELL_STATIONS 67
+#define ZELL_STATIONS 68
 /* The Command Center computer that zooms into a usage browser. */
 #define ZELL_MANA_CONSOLE 48
 #define ZELL_WORKSHOP_COMPUTER 49
@@ -68,6 +68,15 @@ bool zell_plant_hit(int x,int y);
 #define ZELL_CARD_TABLE_X 1060
 #define ZELL_CARD_TABLE_FOOT 712
 bool zell_card_table_hit(int x,int y);
+/* The Game Room's fish tank on its stand, on the open floor between the left
+ * cabinet and the stairs path: Kilix Fishtank. Centred on FISH_TANK_X, its
+ * stand's foot on FISH_TANK_FOOT; its point is the floor in front of it. */
+#define ZELL_FISH_TANK 67
+#define ZELL_FISH_TANK_X 660
+#define ZELL_FISH_TANK_FOOT 600
+#define ZELL_FISH_TANK_W 160
+#define ZELL_FISH_TANK_H 128
+bool zell_fish_tank_hit(int x,int y);
 #define ZELL_ARCADE_SETUP_X 296
 #define ZELL_ARCADE_SETUP_Y 104
 #define ZELL_ARCADE_SETUP_W 60
@@ -360,6 +369,15 @@ typedef struct { zell_rect frame, image, minimize, maximize, close, tab; } zell_
 void zell_terminal_layout_for(const zell_scene *s,int width,int height,zell_terminal_layout *out);
 void zell_terminal_cells(const zell_scene *s,int *cols,int *rows);
 bool zell_terminal_click(zell_scene *s);
+/* A game window's pointer event at screen x, y (buttons as the outer
+ * terminal reported them): queued for the helper as ESC _ zm;b;col;row;M|m
+ * ESC \ in window cells from 1. False when it is not over the picture. */
+bool zell_terminal_pointer(zell_scene *s,unsigned buttons,int x,int y,bool release);
+/* An Escape pressed at ms in the floating terminal: true when it closes a
+ * game window (the second within ZELL_TERMINAL_ESC_MS), false when the
+ * program should get it. */
+#define ZELL_TERMINAL_ESC_MS 450
+bool zell_terminal_escape(zell_scene *s,int64_t ms);
 void zell_terminal_restore(zell_scene *s);
 const char *zell_desktop_action(int station,int index);
 /* L3 replaces zell_room_view_identity with the fit in src/desktop_command.inc. */
@@ -410,6 +428,16 @@ const char *zell_arcade_game_id(int station);
 /* A cabinet's monitor glass and painted body in world pixels; empty otherwise. */
 zell_rect zell_arcade_screen(int station);
 zell_rect zell_arcade_body(int station);
+/* The water the fish swim in, in world pixels. */
+zell_rect zell_fish_water(void);
+/* Fish i (0..ZELL_FISH_COUNT-1) at a scene tick: its top-left in world
+ * pixels, facing right or left, and its tail frame. A pure function of the
+ * tick, so the tank needs no state and is still while it is not drawn. */
+#define ZELL_FISH_COUNT 6
+#define ZELL_FISH_W 15
+#define ZELL_FISH_H 10
+typedef struct { float x,y; bool right; int frame; } zell_fish;
+zell_fish zell_fish_at(int i,unsigned tick);
 /* Attract-screen art for a game id: ZELL_ART_ARCADE+n, or -1 (a generic
  * screen is drawn instead). */
 #define ZELL_ARCADE_ARTS 20
