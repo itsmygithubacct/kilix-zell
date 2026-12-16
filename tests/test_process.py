@@ -47,6 +47,11 @@ else:
 echo "simulated-$* command"
 """)
     sudo.chmod(0o700)
+    # Keep the simulated update off the desktop bus. A real notification
+    # can block longer than the test waits for the shell prompt.
+    notify = pathlib.Path(directory) / "notify-send"
+    notify.write_text("#!/bin/sh\nexit 0\n")
+    notify.chmod(0o700)
     pid, fd = pty.fork()
     if pid == 0:
         os.environ["PATH"] = directory + os.pathsep + os.environ["PATH"]

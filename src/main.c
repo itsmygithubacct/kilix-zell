@@ -1076,6 +1076,14 @@ static void read_controls(zell_scene *scene, zell_controls *controls)
         if(scene->desktop&&scene->room==1&&scene->mode==ZELL_MODE_WALK&&command_cycle(scene,&event)){
             memset(controls,0,sizeof *controls);return;
         }
+        /* Kitty reports Ctrl-C as a key. Use the south door's exit path
+         * so a minimized terminal can reopen with its command intact. */
+        uint32_t mods = event.modifiers & ~(uint32_t)(KITTYKB_MOD_CAPS_LOCK | KITTYKB_MOD_NUM_LOCK);
+        if (scene->mode == ZELL_MODE_WALK && !typing && event.action == KITTYKB_ACTION_PRESS &&
+            (event.key == 'c' || event.key == 'C') && mods == KITTYKB_MOD_CTRL) {
+            scene->leave = true;
+            return;
+        }
         if(scene->desktop&&scene->mode==ZELL_MODE_WALK&&!typing)walk_press(&move,&event,true);
         if (page_keys) {
             controls->key_press = true;

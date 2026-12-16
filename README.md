@@ -68,7 +68,7 @@ that archive was built are listed under Unreleased in `CHANGELOG.md`.
 | Tab | Open/close the quick launcher |
 | Esc | Back from menus; cancel questions; open launcher while walking |
 | Up / Down in an answer | Scroll the reply |
-| Ctrl-C | Exit Zell |
+| Ctrl-C | Exit Zell while walking. In a terminal, interrupt its command. |
 | South doorway | Walk back to the launching shell |
 
 The minimap shows Kilix, stations and viewport. The launcher reaches all

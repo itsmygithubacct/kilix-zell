@@ -4,6 +4,7 @@
 
 These changes are not in the 0.1.1 runtime archive that Plebian-OS 0.2.3 pins.
 
+- Ctrl-C now exits while walking even when the terminal reports it as a keyboard event. In a focused terminal it still interrupts the running command.
 - Stop Kilix at the rocks and lanterns around the Game Room floor. The stairs between them stay open.
 - Draw the Game Room's chess table, stools, pool table and pinball over Kilix only when he stands behind them. The left stool's front leg now stands behind the rock instead of on it.
 - Hop up onto the Game Room's right stool at the chess table to play Chess Bash. Zell installs Kilix's pinned build the first time, then opens it in a new tab. Enter on the stool plays again, and walking away hops down.

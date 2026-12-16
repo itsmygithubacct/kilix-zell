@@ -843,6 +843,44 @@ static void test_command_wall(void){
     int status=0;assert(waitpid(child,&status,0)==child&&WIFEXITED(status)&&WEXITSTATUS(status)==0);
 }
 
+static void test_walk_exit(void)
+{
+    zell_scene scene;
+    zell_controls controls;
+    const char ctrl_c[] = "\033[99;5u";
+    const char other[] = "c\033[99;6u\033[99;7u\033[99;13u\033[99;21u\033[99;37u"
+                         "\033[99;5:2u\033[99;5:3u";
+    const char num_lock[] = "\033[99;133u";
+
+    zell_scene_init(&scene, 960, 600);
+    zell_desktop_start(&scene);
+    kittykb_input_init(&keyboard.input);
+    desktop_input_feed(&scene, other, sizeof other - 1);
+    read_controls(&scene, &controls);
+    assert(!scene.leave);
+
+    scene.mode = ZELL_MODE_QUESTION;
+    desktop_input_feed(&scene, ctrl_c, sizeof ctrl_c - 1);
+    read_controls(&scene, &controls);
+    assert(!scene.leave);
+
+    /* A running command still receives the interrupt byte. */
+    scene.mode = ZELL_MODE_SERVICE;
+    scene.service_phase = 5;
+    desktop_input_feed(&scene, ctrl_c, sizeof ctrl_c - 1);
+    read_controls(&scene, &controls);
+    assert(!scene.leave && scene.service_send && !strcmp(scene.service_reply, "K03\n"));
+
+    scene.mode = ZELL_MODE_WALK;
+    desktop_input_feed(&scene, ctrl_c, sizeof ctrl_c - 1);
+    read_controls(&scene, &controls);
+    assert(scene.leave && zell_scene_tick(&scene, &controls));
+    scene.leave = false;
+    desktop_input_feed(&scene, num_lock, sizeof num_lock - 1);
+    read_controls(&scene, &controls);
+    assert(scene.leave);
+}
+
 static void test_text_fields_receive_queued_keys(void)
 {
     zell_scene scene;
@@ -1370,6 +1408,7 @@ int main(int argc,char **argv)
     test_app_keys();
     test_command_wall();
     test_stamina_messages();
+    test_walk_exit();
     test_text_fields_receive_queued_keys();
     test_paste_question();
     test_drive_refresh();
